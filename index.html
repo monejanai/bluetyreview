@@ -1,0 +1,2163 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Blue neighborhood | พื้นที่เก็บรีวิว</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Playfair Display, Prompt, Mali -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Mali:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Playfair+Display:ital,wght@0,600;0,700;1,600;1,700&family=Prompt:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Supabase JS v2 -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Prompt', 'sans-serif'],
+                        serif: ['Playfair Display', 'serif'],
+                        cute: ['Mali', 'Prompt', 'sans-serif'],
+                    },
+                    colors: {
+                        skysoft: {
+                            50: '#F5F9FD',
+                            100: '#EBF3FA',
+                            200: '#DCE8F5',
+                            300: '#C2D8EE',
+                            400: '#9BBCE0',
+                            500: '#6D98C8',
+                        },
+                        navyink: {
+                            800: '#273558',
+                            900: '#1E2A4A',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Pastel Blue & White Gingham Checkered Background */
+        .bg-gingham {
+            background-color: #ffffff;
+            background-image:
+                linear-gradient(90deg, rgba(203, 221, 241, 0.42) 50%, transparent 50%),
+                linear-gradient(rgba(203, 221, 241, 0.42) 50%, transparent 50%);
+            background-size: 44px 44px;
+        }
+
+        /* Custom subtle scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #F5F9FD;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #C2D8EE;
+            border-radius: 999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #9BBCE0;
+        }
+
+        /* Sound wave equalizer animation */
+        @keyframes eqBar {
+            0%, 100% { height: 4px; }
+            50% { height: 12px; }
+        }
+        .eq-1 { animation: eqBar 0.8s ease-in-out infinite; }
+        .eq-2 { animation: eqBar 0.6s ease-in-out 0.2s infinite; }
+        .eq-3 { animation: eqBar 0.9s ease-in-out 0.1s infinite; }
+
+        /* Mobile-first responsive & overflow safeguards */
+        html, body {
+            max-width: 100%;
+            overflow-x: clip;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .modal-scroll-area {
+            overscroll-behavior: contain;
+            -webkit-overflow-scrolling: touch;
+        }
+        .admin-tab-bar {
+            -webkit-overflow-scrolling: touch;
+            scrollbar-width: none;
+        }
+        .admin-tab-bar::-webkit-scrollbar {
+            display: none;
+        }
+    </style>
+</head>
+<body class="bg-gingham text-navyink-900 font-sans antialiased min-h-screen w-full max-w-full overflow-x-clip flex flex-col selection:bg-skysoft-200 selection:text-navyink-900">
+
+    <!-- ========================================== -->
+    <!-- 1. TOP NAVBAR                              -->
+    <!-- ========================================== -->
+    <nav class="sticky top-0 z-40 w-full max-w-full bg-white/85 backdrop-blur-md border-b border-skysoft-200/80 shadow-2xs">
+        <div class="max-w-5xl mx-auto px-3 sm:px-6 min-h-16 py-1.5 flex items-center justify-between gap-1.5 sm:gap-2">
+            
+            <!-- Left: Brand Icon + Site Name -->
+            <a href="#top" onclick="resetFilterView()" class="flex items-center gap-2 min-w-0 group shrink">
+                <div class="w-8 h-8 rounded-full bg-gradient-to-tr from-skysoft-300 via-indigo-200 to-purple-200 p-0.5 shadow-xs flex items-center justify-center shrink-0">
+                    <div class="w-full h-full rounded-full bg-white/60 backdrop-blur-xs flex items-center justify-center">
+                        <span class="w-3 h-3 rounded-full bg-skysoft-500/70 block"></span>
+                    </div>
+                </div>
+                <span id="navBrandName" class="font-cute font-bold text-sm sm:text-lg text-navyink-900 tracking-tight group-hover:text-skysoft-500 transition-colors truncate max-w-[110px] xs:max-w-[140px] sm:max-w-none">
+                    Blue neighborhood
+                </span>
+            </a>
+
+            <!-- Center: Navigation Links + Heart Button -->
+            <div class="flex items-center gap-1 sm:gap-4 shrink-0">
+                <button onclick="scrollToReviews()" id="navReviewsBtn" class="min-h-[44px] sm:min-h-0 px-2.5 sm:px-3 py-1.5 sm:py-1.5 rounded-full text-xs sm:text-sm font-medium text-navyink-900 bg-skysoft-100/80 hover:bg-skysoft-200/70 transition-colors whitespace-nowrap">
+                    หน้ารีวิว
+                </button>
+                <button onclick="scrollToWriteSection()" class="min-h-[44px] sm:min-h-0 px-2.5 sm:px-3 py-1.5 sm:py-1.5 rounded-full text-xs sm:text-sm font-medium text-slate-600 hover:text-navyink-900 hover:bg-skysoft-50 transition-colors whitespace-nowrap">
+                    เขียนรีวิว
+                </button>
+                <button onclick="toggleFavoritesFilter()" id="navHeartBtn" title="ดูรายการที่กดหัวใจ" class="relative min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 w-9 h-9 sm:w-9 sm:h-9 rounded-full bg-skysoft-100 hover:bg-skysoft-200 text-skysoft-500 flex items-center justify-center transition-all shrink-0">
+                    <i data-lucide="heart" id="navHeartIcon" class="w-4 h-4 fill-skysoft-500 text-skysoft-500"></i>
+                    <span id="favBadgeCount" class="hidden absolute -top-0.5 -right-0.5 w-4 h-4 rounded-full bg-navyink-900 text-white text-[10px] font-bold items-center justify-center">0</span>
+                </button>
+            </div>
+
+            <!-- Right: Admin ("หลังบ้าน") Button -->
+            <div class="shrink-0">
+                <button onclick="openAdminModal()" class="min-h-[44px] sm:min-h-0 inline-flex items-center gap-1.5 bg-white hover:bg-skysoft-50 active:scale-[0.98] text-navyink-900 border border-skysoft-300/90 text-xs sm:text-sm font-medium px-3 sm:px-4 py-1.5 sm:py-2 rounded-full shadow-2xs transition-all whitespace-nowrap">
+                    <i data-lucide="lock" class="w-3.5 h-3.5 text-slate-500 shrink-0"></i>
+                    <span>หลังบ้าน</span>
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- ========================================== -->
+    <!-- 2. HERO PROFILE CARD                       -->
+    <!-- ========================================== -->
+    <header id="top" class="pt-5 sm:pt-10 pb-5 sm:pb-6 px-3 sm:px-6 max-w-4xl mx-auto w-full">
+        <div class="bg-white rounded-[26px] sm:rounded-[32px] p-3 sm:p-5 shadow-[0_12px_36px_-10px_rgba(30,42,74,0.10)] border border-skysoft-200/80">
+            
+            <!-- Banner Container -->
+            <div class="relative w-full h-44 xs:h-48 sm:h-64 rounded-[20px] sm:rounded-[24px] overflow-hidden bg-[#DCE8F5] select-none border border-skysoft-200/60">
+                <img id="customBannerImg" src="" alt="Banner" class="hidden w-full h-full object-cover">
+                <div id="defaultSvgBanner" class="w-full h-full">
+                    <svg viewBox="0 0 900 280" preserveAspectRatio="xMidYMid slice" class="w-full h-full">
+                        <rect width="900" height="280" fill="#DCE8F5"/>
+                        <ellipse cx="710" cy="65" rx="95" ry="26" fill="#FFFFFF" opacity="0.55"/>
+                        <ellipse cx="660" cy="72" rx="60" ry="20" fill="#FFFFFF" opacity="0.45"/>
+                        <ellipse cx="220" cy="95" rx="70" ry="18" fill="#FFFFFF" opacity="0.35"/>
+
+                        <!-- Subtle Sparkles / Stars in Sky -->
+                        <circle cx="480" cy="36" r="2" fill="#FFFFFF" opacity="0.8"/>
+                        <circle cx="560" cy="120" r="1.8" fill="#FFFFFF" opacity="0.8"/>
+                        <circle cx="310" cy="45" r="2.2" fill="#FFFFFF" opacity="0.75"/>
+                        <circle cx="810" cy="115" r="2" fill="#FFFFFF" opacity="0.8"/>
+
+                        <!-- Distant Court Fence / Horizon Lines -->
+                        <line x1="0" y1="185" x2="900" y2="185" stroke="#B7CCE4" stroke-width="1.5"/>
+                        <line x1="0" y1="205" x2="900" y2="205" stroke="#B7CCE4" stroke-width="1.2"/>
+                        <line x1="0" y1="225" x2="900" y2="225" stroke="#B7CCE4" stroke-width="1.2"/>
+                        <line x1="0" y1="245" x2="900" y2="245" stroke="#A6BFD9" stroke-width="2"/>
+
+                        <!-- Fence Vertical Posts -->
+                        <line x1="80" y1="185" x2="80" y2="245" stroke="#B7CCE4" stroke-width="1.5"/>
+                        <line x1="260" y1="185" x2="260" y2="245" stroke="#B7CCE4" stroke-width="1.5"/>
+                        <line x1="640" y1="185" x2="640" y2="245" stroke="#B7CCE4" stroke-width="1.5"/>
+                        <line x1="820" y1="185" x2="820" y2="245" stroke="#B7CCE4" stroke-width="1.5"/>
+
+                        <!-- Utility / Power Pole on the Left -->
+                        <rect x="135" y="10" width="7" height="235" fill="#B2C7DF"/>
+                        <line x1="112" y1="44" x2="165" y2="44" stroke="#9EB6D2" stroke-width="3" stroke-linecap="round"/>
+                        <line x1="118" y1="66" x2="159" y2="66" stroke="#9EB6D2" stroke-width="2.5" stroke-linecap="round"/>
+
+                        <!-- Overhead Power Wires -->
+                        <path d="M 0 32 Q 70 48 135 44" fill="none" stroke="#8FA8C7" stroke-width="1.2"/>
+                        <path d="M 142 44 Q 240 62 340 20" fill="none" stroke="#8FA8C7" stroke-width="1.2"/>
+                        <path d="M 0 54 Q 70 70 135 66" fill="none" stroke="#8FA8C7" stroke-width="1"/>
+                        <path d="M 142 66 Q 230 82 325 46" fill="none" stroke="#8FA8C7" stroke-width="1"/>
+
+                        <!-- Ground / Wall Ledge -->
+                        <rect x="0" y="245" width="900" height="35" fill="#D4E3F3"/>
+
+                        <!-- Minimalist Volleyball sitting on the ledge -->
+                        <g transform="translate(200, 232)">
+                            <circle cx="0" cy="0" r="13" fill="#F8FBFF" stroke="#7A94B5" stroke-width="1.6"/>
+                            <path d="M -11 -5 Q 0 -1 11 -5" fill="none" stroke="#7A94B5" stroke-width="1.2"/>
+                            <path d="M -9 7 Q 0 2 9 7" fill="none" stroke="#7A94B5" stroke-width="1.2"/>
+                            <path d="M -2 -13 Q -5 0 -1 13" fill="none" stroke="#7A94B5" stroke-width="1.2"/>
+                            <path d="M 5 -11 Q 3 0 6 11" fill="none" stroke="#7A94B5" stroke-width="1.2"/>
+                        </g>
+
+                        <!-- Cute Minimalist Black Cat sitting next to the volleyball -->
+                        <g transform="translate(256, 245)">
+                            <!-- Tail -->
+                            <path d="M 14 -6 Q 28 -10 25 -26" fill="none" stroke="#363D4E" stroke-width="4" stroke-linecap="round"/>
+                            <!-- Cat Body -->
+                            <path d="M -16 0 C -17 -18 -12 -28 0 -28 C 12 -28 17 -18 16 0 Z" fill="#363D4E"/>
+                            <!-- Cat Head -->
+                            <circle cx="0" cy="-33" r="13" fill="#363D4E"/>
+                            <!-- Cat Ears -->
+                            <polygon points="-12,-39 -10,-52 -2,-43" fill="#363D4E"/>
+                            <polygon points="12,-39 10,-52 2,-43" fill="#363D4E"/>
+                            <!-- Golden Cat Eyes -->
+                            <circle cx="-4.5" cy="-34" r="1.8" fill="#F4D06F"/>
+                            <circle cx="4.5" cy="-34" r="1.8" fill="#F4D06F"/>
+                        </g>
+                    </svg>
+                </div>
+
+                <!-- Center Banner Typography (Overlay) -->
+                <div id="bannerTextOverlay" class="absolute inset-0 flex flex-col items-center justify-center text-center px-3 sm:px-4 pointer-events-none">
+                    <h2 id="bannerMainTitle" class="font-serif italic font-bold text-xl xs:text-2xl sm:text-4xl md:text-[42px] text-navyink-900 drop-shadow-[0_1px_1px_rgba(255,255,255,0.8)] tracking-tight leading-tight max-w-full break-words">
+                        Blue neighborhood
+                    </h2>
+                    <div class="w-32 xs:w-40 sm:w-56 h-[1px] bg-navyink-900/20 my-1.5"></div>
+                    <p id="bannerSubTitle" class="font-serif italic text-[11px] xs:text-xs sm:text-sm text-navyink-800/85 tracking-wide max-w-xs sm:max-w-none line-clamp-2">
+                        soft skies, volleyball vibes &amp; gentle customer diary
+                    </p>
+                </div>
+
+                <!-- Bottom-Right Capsule Music Button -->
+                <div class="absolute bottom-2.5 right-2.5 sm:bottom-3.5 sm:right-3.5 z-10 flex flex-col items-end gap-1 max-w-[calc(100%-1.25rem)]">
+                    <span id="musicTrackBadge" class="hidden max-w-[180px] sm:max-w-[220px] truncate bg-white/85 backdrop-blur-xs text-navyink-800 border border-skysoft-200/90 text-[10px] font-medium px-2.5 py-0.5 rounded-full shadow-2xs pointer-events-none">
+                        Soft Sky Breeze • BGM
+                    </span>
+                    <button type="button" onclick="toggleMusic()" id="musicBtn" title="Soft Sky Breeze • BGM" class="min-h-[40px] sm:min-h-0 bg-white/95 hover:bg-white active:scale-95 text-navyink-900 text-xs font-medium px-3 sm:px-3.5 py-1.5 rounded-full shadow-sm border border-skysoft-200 flex items-center gap-1.5 transition-all whitespace-nowrap">
+                        <span id="musicIconWrap" class="flex items-center justify-center text-navyink-900 shrink-0">
+                            <i data-lucide="music" class="w-3.5 h-3.5"></i>
+                        </span>
+                        <span id="musicBtnText">กดเปิดเพลง</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Overlapping Square Rounded Profile Avatar -->
+            <div class="relative -mt-11 sm:-mt-14 flex justify-center z-20">
+                <div class="relative w-20 h-20 xs:w-24 xs:h-24 sm:w-28 sm:h-28 rounded-[20px] sm:rounded-[24px] bg-white p-1 sm:p-1.5 shadow-md border border-skysoft-200">
+                    <img id="customAvatarImg" src="" alt="Avatar" class="hidden w-full h-full object-cover rounded-[18px]">
+
+                    <div id="defaultSvgAvatar" class="w-full h-full rounded-[18px] bg-[#DCE8F5] overflow-hidden flex items-end justify-center relative">
+                        <svg viewBox="0 0 120 120" class="w-full h-full">
+                            <rect width="120" height="120" fill="#DCE8F5"/>
+                            <circle cx="24" cy="28" r="2" fill="#FFFFFF" opacity="0.8"/>
+                            <circle cx="95" cy="36" r="2.5" fill="#FFFFFF" opacity="0.8"/>
+                            <circle cx="30" cy="70" r="1.5" fill="#FFFFFF" opacity="0.7"/>
+                            <path d="M 28 120 C 30 94 42 86 60 86 C 78 86 90 94 92 120 Z" fill="#B8323A"/>
+                            <path d="M 46 87 L 60 102 L 74 87 L 69 85 L 60 94 L 51 85 Z" fill="#232936"/>
+                            <rect x="57.5" y="96" width="5" height="24" fill="#232936"/>
+                            <rect x="53" y="72" width="14" height="16" rx="6" fill="#F7DFD4"/>
+                            <path d="M 42 52 C 42 36 78 36 78 52 C 78 68 70 78 60 78 C 50 78 42 68 42 52 Z" fill="#FBE6DC"/>
+                            <path d="M 38 54 C 34 38 42 22 60 22 C 76 22 86 34 82 52 C 80 44 74 40 67 42 C 66 52 57 60 44 58 C 41 58 39 56 38 54 Z" fill="#232936"/>
+                            <path d="M 55 24 Q 68 14 78 24 Q 70 28 62 28 Z" fill="#232936"/>
+                            <circle cx="67" cy="55" r="2.3" fill="#232936"/>
+                            <path d="M 56 66 Q 61 70 66 66" fill="none" stroke="#8C6A64" stroke-width="1.8" stroke-linecap="round"/>
+                        </svg>
+                    </div>
+
+                    <div class="absolute -bottom-1.5 -right-1.5 w-7 h-7 rounded-full bg-white shadow-sm border border-skysoft-200 flex items-center justify-center text-navyink-800">
+                        <i data-lucide="paw-print" class="w-3.5 h-3.5 fill-navyink-800/80"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Profile Text Section -->
+            <div class="text-center mt-3.5 sm:mt-4 px-2 sm:px-8 pb-2 sm:pb-3">
+                <div class="inline-flex items-center justify-center gap-2 max-w-full">
+                    <span class="w-4 h-4 rounded-full bg-gradient-to-tr from-skysoft-300 via-indigo-200 to-purple-200 inline-block shadow-2xs shrink-0"></span>
+                    <h1 id="profileTitle" class="font-cute font-bold text-lg xs:text-xl sm:text-2xl text-navyink-900 tracking-tight break-words">
+                        Blue neighborhood
+                    </h1>
+                    <i data-lucide="paw-print" class="w-4 h-4 text-navyink-800/75 fill-navyink-800/75 -rotate-12 shrink-0"></i>
+                </div>
+
+                <p id="profileTagline" class="font-serif italic text-xs sm:text-sm text-slate-500 mt-1 break-words">
+                    soft skies, volleyball vibes &amp; gentle customer diary
+                </p>
+
+                <p id="profileWelcome" class="text-xs sm:text-sm text-navyink-800/90 font-normal leading-relaxed max-w-lg mx-auto mt-3 sm:mt-3.5 break-words">
+                    ขอบคุณทุกความไว้วางใจที่แวะมาอุดหนุนนะครับ พื้นที่เล็กๆ แห่งนี้รวบรวมความประทับใจจากทุกคนไว้เสมอ
+                </p>
+
+                <div id="contactChannelsWrap" class="mt-4 pt-3.5 border-t border-skysoft-100 max-w-xl mx-auto">
+                    <p class="text-[11px] font-medium text-[#5A7CA5] mb-2">ช่องทางการติดต่อ</p>
+                    <div id="contactChannelsList" class="flex flex-wrap items-center justify-center gap-2"></div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- ========================================== -->
+    <!-- 3. IMPRESSION SCORE, INLINE FORM & REVIEWS -->
+    <!-- ========================================== -->
+    <main class="flex-1 max-w-4xl mx-auto w-full px-3 sm:px-6 pt-1 pb-14 sm:pb-16 space-y-5 sm:space-y-6">
+
+        <!-- 3A. IMPRESSION SCORE CARD -->
+        <section class="bg-[#EAF1F9]/95 border border-skysoft-200/90 rounded-[24px] sm:rounded-[28px] py-5 sm:py-6 px-4 sm:px-8 shadow-[0_6px_24px_-10px_rgba(30,42,74,0.08)] text-center">
+            <div class="inline-flex items-center justify-center gap-2 text-xs sm:text-sm font-medium text-[#4A6B94] mb-2.5 sm:mb-3">
+                <svg viewBox="0 0 24 24" class="w-4 h-4 shrink-0">
+                    <circle cx="12" cy="12" r="10" fill="#DCE8F5" stroke="#5A7CA5" stroke-width="1.6"/>
+                    <path d="M 3 9 Q 12 12 21 9" fill="none" stroke="#5A7CA5" stroke-width="1.3"/>
+                    <path d="M 5 17 Q 12 13 19 17" fill="none" stroke="#5A7CA5" stroke-width="1.3"/>
+                    <path d="M 10 2 Q 8 12 11 22" fill="none" stroke="#5A7CA5" stroke-width="1.3"/>
+                </svg>
+                <span>คะแนนความประทับใจ</span>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-center gap-3 sm:gap-5">
+                <div class="flex items-baseline gap-1.5">
+                    <span id="avgScoreValue" class="font-sans font-bold text-3xl sm:text-[42px] text-navyink-900 tracking-tight leading-none">0.0</span>
+                    <span class="text-sm sm:text-base font-medium text-[#5A7CA5]">/ 5</span>
+                </div>
+
+                <div class="text-center sm:text-left">
+                    <div id="avgHeartsRow" class="flex items-center justify-center sm:justify-start gap-1 mb-1"></div>
+                    <p id="scoreSummaryText" class="text-[11px] sm:text-xs text-[#5A7CA5]">
+                        รวม 0 คะแนน • 0 รีวิว
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3B. WRITE A REVIEW CARD -->
+        <section id="writeSection" class="bg-white border border-skysoft-200/90 rounded-[26px] sm:rounded-[30px] p-4 sm:p-8 shadow-[0_10px_30px_-10px_rgba(30,42,74,0.08)]">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-3.5 sm:pb-4 mb-5 sm:mb-6 border-b border-skysoft-100">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="heart" class="w-4 h-4 fill-[#4A6B94] text-[#4A6B94]"></i>
+                    <h2 class="font-sans font-bold text-base sm:text-lg text-navyink-900">เขียนรีวิวให้ร้าน</h2>
+                </div>
+                <span class="text-xs text-[#6B85A6]">แชร์ความประทับใจของคุณ</span>
+            </div>
+
+            <form id="inlineReviewForm" onsubmit="handleInlineSubmitReview(event)" class="space-y-4 sm:space-y-5">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5 items-start">
+                    <div>
+                        <label for="inlineReviewerName" class="block text-xs sm:text-sm font-medium text-navyink-900 mb-2">
+                            ชื่อของคุณ <span class="text-rose-500">*</span>
+                        </label>
+                        <input 
+                            type="text" 
+                            id="inlineReviewerName" 
+                            required 
+                            placeholder="เช่น น้องเคนมะ" 
+                            class="w-full min-h-[44px] bg-white border border-skysoft-200 focus:border-[#4A6B94] focus:ring-2 focus:ring-skysoft-100 rounded-full px-4 py-2.5 text-sm text-navyink-900 placeholder:text-slate-400 outline-none transition-all"
+                        >
+                    </div>
+
+                    <div>
+                        <label id="inlineHeartLabel" class="block text-xs sm:text-sm font-medium text-navyink-900 mb-2">
+                            คะแนนความพึงพอใจ (5 / 5 หัวใจ)
+                        </label>
+                        <div id="inlineHeartPicker" class="flex items-center justify-between sm:inline-flex sm:justify-start gap-1.5 xs:gap-2.5 sm:gap-4 bg-[#F4F8FD] border border-skysoft-200/90 rounded-2xl px-3 xs:px-4 sm:px-5 py-2 min-h-[48px] w-full sm:w-auto"></div>
+                        <input type="hidden" id="inlineRatingInput" value="5">
+                    </div>
+                </div>
+
+                <div>
+                    <label for="inlineReviewMessage" class="block text-xs sm:text-sm font-medium text-navyink-900 mb-2">
+                        ข้อความที่รีวิว <span class="text-rose-500">*</span>
+                    </label>
+                    <textarea 
+                        id="inlineReviewMessage" 
+                        rows="4" 
+                        required 
+                        placeholder="เล่าความรู้สึกหลังจากได้รับสินค้าหรือบริการจากร้าน Blue neighborhood..." 
+                        class="w-full bg-white border border-skysoft-200 focus:border-[#4A6B94] focus:ring-2 focus:ring-skysoft-100 rounded-[20px] sm:rounded-[22px] p-3.5 sm:p-4 text-sm text-navyink-900 placeholder:text-slate-400 outline-none transition-all resize-none"
+                    ></textarea>
+                </div>
+
+                <div id="inlineImgPreviewWrap" class="hidden items-center gap-3 bg-skysoft-50/80 border border-skysoft-200 rounded-2xl p-2.5 w-full sm:w-fit">
+                    <img id="inlineImgPreview" src="" alt="Preview" class="w-16 h-16 rounded-xl object-cover border border-skysoft-200 shrink-0">
+                    <div class="pr-2 min-w-0">
+                        <p class="text-xs font-medium text-navyink-900 truncate">แนบรูปภาพเรียบร้อย</p>
+                        <button type="button" onclick="clearInlineImage()" class="min-h-[36px] text-[11px] text-rose-500 hover:underline mt-0.5 inline-flex items-center gap-1">
+                            <i data-lucide="trash-2" class="w-3 h-3"></i>
+                            <span>ลบรูปภาพนี้</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="flex flex-col xs:flex-row flex-wrap items-stretch xs:items-center justify-between gap-2.5 sm:gap-3 pt-1">
+                    <div class="w-full xs:w-auto">
+                        <button 
+                            type="button" 
+                            onclick="document.getElementById('inlineImgInput').click()" 
+                            class="w-full xs:w-auto min-h-[44px] inline-flex items-center justify-center gap-2 bg-white hover:bg-skysoft-50 active:scale-[0.99] text-navyink-800 border border-skysoft-200 text-xs sm:text-sm font-medium px-4 sm:px-5 py-2.5 rounded-full shadow-2xs transition-all"
+                        >
+                            <i data-lucide="image" class="w-4 h-4 text-[#4A6B94] shrink-0"></i>
+                            <span>แนบภาพจากคลังภาพ</span>
+                        </button>
+                        <input type="file" id="inlineImgInput" accept="image/*" class="hidden" onchange="handleInlineImageSelect(event)">
+                    </div>
+
+                    <button 
+                        type="submit" 
+                        id="submitReviewBtn"
+                        class="w-full xs:w-auto min-h-[44px] inline-flex items-center justify-center bg-[#3E5E8A] hover:bg-[#314D74] active:scale-[0.98] text-white text-xs sm:text-sm font-medium px-7 sm:px-8 py-2.5 rounded-full shadow-sm transition-all"
+                    >
+                        ส่งรีวิว
+                    </button>
+                </div>
+            </form>
+        </section>
+
+        <!-- 3C. CUSTOMER REVIEWS DISPLAY SECTION -->
+        <section id="reviewsSection" class="pt-1 sm:pt-2 space-y-3.5 sm:space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 px-1">
+                <div class="flex items-center gap-2 min-w-0">
+                    <i data-lucide="sparkles" class="w-4 h-4 text-[#4A6B94] shrink-0"></i>
+                    <h3 class="font-cute font-bold text-sm sm:text-base text-navyink-900">
+                        รีวิวจากลูกค้า <span id="reviewListStatus" class="text-[11px] sm:text-xs font-sans font-normal text-slate-500 ml-0.5 sm:ml-1">(กำลังโหลดรีวิว...)</span>
+                    </h3>
+                </div>
+                <button id="clearFavFilterBtn" onclick="resetFilterView()" class="hidden min-h-[36px] text-xs text-[#4A6B94] hover:underline font-medium">
+                    แสดงรีวิวทั้งหมด
+                </button>
+            </div>
+
+            <div id="reviewsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-4"></div>
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white/80 backdrop-blur-xs border-t border-skysoft-200/70 py-5 px-4 text-center text-xs text-slate-400">
+        <p class="font-cute">@Blue neighborhood</p>
+    </footer>
+
+    <!-- ========================================== -->
+    <!-- MODAL 1: REVIEW DETAIL MODAL               -->
+    <!-- ========================================== -->
+    <div id="detailModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center p-2.5 sm:p-4 bg-navyink-900/35 backdrop-blur-xs">
+        <div class="modal-scroll-area bg-white border border-skysoft-200 rounded-t-[28px] sm:rounded-[30px] w-full max-w-md max-h-[88vh] sm:max-h-[90vh] overflow-y-auto shadow-xl relative">
+            <button onclick="closeDetailModal()" aria-label="ปิดหน้าต่าง" class="absolute top-3.5 right-3.5 z-10 min-w-[40px] min-h-[40px] w-10 h-10 rounded-full bg-white/95 hover:bg-white text-navyink-900 shadow-xs border border-skysoft-200 flex items-center justify-center">
+                <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+
+            <div id="detailImgArea" class="w-full h-48 sm:h-56 bg-skysoft-50 flex items-center justify-center overflow-hidden border-b border-skysoft-100"></div>
+
+            <div class="p-5 sm:p-6">
+                <div class="flex items-center justify-between gap-2 mb-2 pr-8">
+                    <div id="detailHearts" class="flex items-center gap-1"></div>
+                    <span id="detailDate" class="text-[11px] text-slate-400">วันที่</span>
+                </div>
+
+                <h3 id="detailReviewer" class="font-cute font-bold text-lg text-navyink-900 mb-3 break-words">ชื่อลูกค้า</h3>
+
+                <div class="bg-skysoft-50/70 border border-skysoft-100 rounded-2xl p-3.5 sm:p-4 mb-5">
+                    <p id="detailMessage" class="text-sm text-navyink-800 leading-relaxed whitespace-pre-line break-words"></p>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <button onclick="toggleLikeFromDetail()" id="detailLikeBtn" class="min-h-[42px] inline-flex items-center gap-1.5 text-xs font-medium px-4 py-2 rounded-full bg-skysoft-50 hover:bg-skysoft-100 text-skysoft-500 transition-colors">
+                        <i data-lucide="heart" class="w-4 h-4"></i>
+                        <span id="detailLikeLabel">ถูกใจรีวิวนี้</span>
+                    </button>
+
+                    <button onclick="closeDetailModal()" class="min-h-[42px] inline-flex items-center gap-1.5 text-xs font-medium px-4 py-2 rounded-full bg-navyink-900 hover:bg-navyink-800 text-white transition-colors">
+                        <span>ปิดหน้าต่าง</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- MODAL 2: ADMIN ("หลังบ้าน") MODAL           -->
+    <!-- ========================================== -->
+    <div id="adminModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center p-2 sm:p-4 bg-navyink-900/40 backdrop-blur-xs">
+        <div class="modal-scroll-area bg-white border border-skysoft-200 rounded-t-[28px] sm:rounded-[30px] w-full max-w-2xl max-h-[90vh] overflow-y-auto shadow-xl p-4 sm:p-7 relative">
+            <button onclick="closeAdminModal()" aria-label="ปิดระบบหลังบ้าน" class="absolute top-4 right-4 sm:top-5 sm:right-5 min-w-[40px] min-h-[40px] w-10 h-10 rounded-full bg-skysoft-50 hover:bg-skysoft-100 text-slate-500 flex items-center justify-center z-10">
+                <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+
+            <div class="flex items-center gap-2.5 mb-4 sm:mb-5 pr-11">
+                <div class="w-10 h-10 rounded-2xl bg-skysoft-100 text-navyink-900 flex items-center justify-center shrink-0">
+                    <i data-lucide="shield-check" class="w-5 h-5"></i>
+                </div>
+                <div class="min-w-0">
+                    <h3 class="font-cute font-bold text-base sm:text-lg text-navyink-900 leading-tight truncate">ระบบหลังบ้าน (Admin Backend)</h3>
+                    <p class="text-[11px] sm:text-xs text-slate-400 mt-0.5 truncate">จัดการรีวิว ปรับแต่งหน้าร้าน และสำรองข้อมูลทั้งหมด</p>
+                </div>
+            </div>
+
+            <!-- PIN Lock Screen -->
+            <div id="adminLockView" class="hidden py-8 text-center space-y-4">
+                <div class="w-12 h-12 rounded-2xl bg-skysoft-100 text-navyink-900 flex items-center justify-center mx-auto">
+                    <i data-lucide="key-round" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <h4 class="font-cute font-bold text-base text-navyink-900">กรุณาใส่รหัส PIN หลังบ้าน</h4>
+                    <p class="text-xs text-slate-400 mt-0.5">เพื่อปกป้องการแก้ไขข้อมูลร้านและรายการรีวิว</p>
+                </div>
+                <form onsubmit="verifyAdminPassword(event)" class="max-w-xs mx-auto space-y-2.5">
+                    <div class="flex gap-2">
+                        <input type="password" id="adminPassInput" inputmode="numeric" maxlength="12" autocomplete="off" placeholder="กรอกรหัส PIN..." class="flex-1 bg-skysoft-50 border border-skysoft-200 rounded-full px-4 py-2 text-sm text-center tracking-widest outline-none focus:border-[#4A6B94]">
+                        <button type="submit" class="bg-[#3E5E8A] hover:bg-[#314D74] text-white text-xs font-medium px-4 py-2 rounded-full shrink-0 transition-colors">เข้าสู่ระบบ</button>
+                    </div>
+                </form>
+                <p id="adminPassError" class="hidden text-xs text-rose-500 font-medium">รหัส PIN ไม่ถูกต้อง ลองใหม่อีกครั้ง</p>
+            </div>
+
+            <!-- Admin Dashboard Content -->
+            <div id="adminDashboardView" class="space-y-4 sm:space-y-5">
+                <div class="flex items-center justify-end">
+                    <button type="button" onclick="lockAdminSession()" class="min-h-[38px] inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 hover:text-navyink-900 bg-skysoft-50 hover:bg-skysoft-100 border border-skysoft-200/80 px-3.5 py-1.5 rounded-full transition-colors">
+                        <i data-lucide="lock" class="w-3.5 h-3.5 text-[#4A6B94]"></i>
+                        <span>ล็อกหลังบ้าน</span>
+                    </button>
+                </div>
+
+                <div class="admin-tab-bar flex items-stretch gap-1.5 overflow-x-auto bg-skysoft-50 p-1.5 rounded-2xl border border-skysoft-200/80">
+                    <button type="button" onclick="switchAdminTab('reviews')" id="tabBtn-reviews" class="flex-1 min-w-[125px] min-h-[42px] shrink-0 inline-flex items-center justify-center gap-1.5 text-xs font-medium py-2 px-3 rounded-xl bg-white text-navyink-900 shadow-2xs transition-all whitespace-nowrap">
+                        <i data-lucide="message-square-heart" class="w-3.5 h-3.5 text-[#4A6B94] shrink-0"></i>
+                        <span>จัดการรีวิว (<span id="adminTabReviewCount">0</span>)</span>
+                    </button>
+                    <button type="button" onclick="switchAdminTab('store')" id="tabBtn-store" class="flex-1 min-w-[155px] min-h-[42px] shrink-0 inline-flex items-center justify-center gap-1.5 text-xs font-medium py-2 px-3 rounded-xl text-slate-500 hover:text-navyink-900 transition-all whitespace-nowrap">
+                        <i data-lucide="store" class="w-3.5 h-3.5 shrink-0"></i>
+                        <span>ตั้งค่าหน้าร้าน &amp; โปรไฟล์</span>
+                    </button>
+                    <button type="button" onclick="switchAdminTab('security')" id="tabBtn-security" class="flex-1 min-w-[165px] min-h-[42px] shrink-0 inline-flex items-center justify-center gap-1.5 text-xs font-medium py-2 px-3 rounded-xl text-slate-500 hover:text-navyink-900 transition-all whitespace-nowrap">
+                        <i data-lucide="lock-keyhole" class="w-3.5 h-3.5 shrink-0"></i>
+                        <span>ความปลอดภัย &amp; สำรองข้อมูล</span>
+                    </button>
+                </div>
+
+                <!-- TAB 1: จัดการรีวิว -->
+                <div id="adminTab-reviews" class="space-y-4">
+                    <div class="grid grid-cols-3 gap-2.5 text-center">
+                        <div class="bg-skysoft-50/80 border border-skysoft-200/70 rounded-2xl p-3">
+                            <p class="text-[11px] text-slate-500">รีวิวทั้งหมด</p>
+                            <p id="statTotalReviews" class="font-bold text-lg text-navyink-900 mt-0.5">0</p>
+                        </div>
+                        <div class="bg-skysoft-50/80 border border-skysoft-200/70 rounded-2xl p-3">
+                            <p class="text-[11px] text-slate-500">ปักหมุดแนะนำ</p>
+                            <p id="statPinnedReviews" class="font-bold text-lg text-[#4A6B94] mt-0.5">0</p>
+                        </div>
+                        <div class="bg-skysoft-50/80 border border-skysoft-200/70 rounded-2xl p-3">
+                            <p class="text-[11px] text-slate-500">ซ่อนชั่วคราว</p>
+                            <p id="statHiddenReviews" class="font-bold text-lg text-slate-600 mt-0.5">0</p>
+                        </div>
+                    </div>
+
+                    <div id="adminEditReviewBox" class="hidden bg-[#F4F8FD] border border-[#9BBCE0] rounded-2xl p-4 space-y-3">
+                        <div class="flex items-center justify-between">
+                            <h4 class="text-xs font-bold text-navyink-900 flex items-center gap-1.5">
+                                <i data-lucide="pencil" class="w-3.5 h-3.5 text-[#4A6B94]"></i>
+                                <span>แก้ไขข้อมูลรีวิว</span>
+                            </h4>
+                            <button type="button" onclick="cancelEditReview()" class="text-xs text-slate-400 hover:text-navyink-900">ยกเลิก</button>
+                        </div>
+                        <input type="hidden" id="editRevId">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-[11px] font-medium text-navyink-800 mb-1">ชื่อผู้รีวิว</label>
+                                <input type="text" id="editRevName" class="w-full bg-white border border-skysoft-200 rounded-xl px-3 py-2 text-xs outline-none focus:border-[#4A6B94]">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-medium text-navyink-800 mb-1">คะแนนหัวใจ (1 - 5)</label>
+                                <select id="editRevRating" class="w-full bg-white border border-skysoft-200 rounded-xl px-3 py-2 text-xs outline-none focus:border-[#4A6B94]">
+                                    <option value="5">5 หัวใจ ♥♥♥♥♥</option>
+                                    <option value="4">4 หัวใจ ♥♥♥♥</option>
+                                    <option value="3">3 หัวใจ ♥♥♥</option>
+                                    <option value="2">2 หัวใจ ♥♥</option>
+                                    <option value="1">1 หัวใจ ♥</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-medium text-navyink-800 mb-1">ข้อความรีวิว</label>
+                            <textarea id="editRevMessage" rows="3" class="w-full bg-white border border-skysoft-200 rounded-xl px-3 py-2 text-xs outline-none focus:border-[#4A6B94] resize-none"></textarea>
+                        </div>
+                        <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                            <div class="flex items-center gap-2">
+                                <button type="button" onclick="document.getElementById('editRevImgInput').click()" class="text-xs bg-white border border-skysoft-200 hover:bg-skysoft-50 text-navyink-800 px-3 py-1.5 rounded-full">
+                                    เปลี่ยน/เพิ่มรูปภาพ
+                                </button>
+                                <button type="button" id="editRevRemoveImgBtn" onclick="removeEditedReviewImage()" class="hidden text-xs text-rose-500 hover:underline">
+                                    ลบรูปภาพ
+                                </button>
+                                <input type="file" id="editRevImgInput" accept="image/*" class="hidden" onchange="handleEditReviewImage(event)">
+                            </div>
+                            <button type="button" onclick="saveEditedReview()" class="bg-[#3E5E8A] hover:bg-[#314D74] text-white text-xs font-medium px-4 py-1.5 rounded-full">
+                                บันทึกการแก้ไข
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-medium text-navyink-800">รายการรีวิวจากลูกค้า</span>
+                        <button type="button" onclick="confirmClearAllReviews()" class="text-[11px] text-rose-500 hover:underline">
+                            ล้างรีวิวทั้งหมด
+                        </button>
+                    </div>
+
+                    <div id="clearAllConfirmBar" class="hidden items-center justify-between gap-2 bg-rose-50 border border-rose-200 rounded-xl px-3.5 py-2.5 text-xs">
+                        <span class="text-rose-700 font-medium">ยืนยันลบรีวิวทั้งหมดในฐานข้อมูลใช่ไหม?</span>
+                        <div class="flex items-center gap-2 shrink-0">
+                            <button type="button" onclick="hideClearAllConfirm()" class="px-2.5 py-1 rounded-lg bg-white text-slate-600 border border-slate-200">ยกเลิก</button>
+                            <button type="button" onclick="executeClearAllReviews()" class="px-2.5 py-1 rounded-lg bg-rose-500 text-white font-medium">ลบทั้งหมด</button>
+                        </div>
+                    </div>
+
+                    <div id="adminReviewList" class="space-y-2.5 max-h-64 sm:max-h-72 overflow-y-auto modal-scroll-area pr-1"></div>
+                </div>
+
+                <!-- TAB 2: ตั้งค่าหน้าร้าน & โปรไฟล์ -->
+                <div id="adminTab-store" class="hidden space-y-4">
+                    <div class="bg-skysoft-50/60 border border-skysoft-200/80 rounded-2xl p-4 space-y-3.5">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-medium text-navyink-800 mb-1">ชื่อร้าน / ชื่อเว็บไซต์</label>
+                                <input type="text" id="cfgBrandName" class="w-full bg-white border border-skysoft-200 rounded-xl px-3 py-2 text-sm outline-none focus:border-[#4A6B94]">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-navyink-800 mb-1">คำโปรยรอง (ใต้ชื่อ &amp; แบนเนอร์)</label>
+                                <input type="text" id="cfgTagline" class="w-full bg-white border border-skysoft-200 rounded-xl px-3 py-2 text-sm outline-none focus:border-[#4A6B94]">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-medium text-navyink-800 mb-1">ข้อความต้อนรับลูกค้า</label>
+                            <textarea id="cfgWelcome" rows="2" class="w-full bg-white border border-skysoft-200 rounded-xl px-3 py-2 text-sm outline-none focus:border-[#4A6B94] resize-none"></textarea>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                            <div class="bg-white border border-skysoft-200 rounded-xl p-3 flex items-center justify-between">
+                                <div>
+                                    <p class="text-xs font-medium text-navyink-900">รูปโปรไฟล์ (Avatar)</p>
+                                    <p class="text-[11px] text-slate-400">อัปโหลดรูปใหม่ หรือใช้ภาพวาด</p>
+                                </div>
+                                <div class="flex items-center gap-1.5">
+                                    <button type="button" onclick="document.getElementById('cfgAvatarFile').click()" class="text-xs bg-skysoft-100 hover:bg-skysoft-200 text-navyink-900 px-2.5 py-1.5 rounded-lg">เปลี่ยนรูป</button>
+                                    <button type="button" onclick="resetProfileImage('avatar')" title="กลับเป็นรูปวาดเริ่มต้น" class="text-xs text-slate-400 hover:text-rose-500 p-1.5"><i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i></button>
+                                </div>
+                                <input type="file" id="cfgAvatarFile" accept="image/*" class="hidden" onchange="handleConfigImageUpload(event, 'avatar')">
+                            </div>
+
+                            <div class="bg-white border border-skysoft-200 rounded-xl p-3 flex items-center justify-between">
+                                <div>
+                                    <p class="text-xs font-medium text-navyink-900">รูปแบนเนอร์ (Banner)</p>
+                                    <p class="text-[11px] text-slate-400">อัปโหลดรูปใหม่ หรือใช้ภาพวาด</p>
+                                </div>
+                                <div class="flex items-center gap-1.5">
+                                    <button type="button" onclick="document.getElementById('cfgBannerFile').click()" class="text-xs bg-skysoft-100 hover:bg-skysoft-200 text-navyink-900 px-2.5 py-1.5 rounded-lg">เปลี่ยนรูป</button>
+                                    <button type="button" onclick="resetProfileImage('banner')" title="กลับเป็นภาพวาดเริ่มต้น" class="text-xs text-slate-400 hover:text-rose-500 p-1.5"><i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i></button>
+                                </div>
+                                <input type="file" id="cfgBannerFile" accept="image/*" class="hidden" onchange="handleConfigImageUpload(event, 'banner')">
+                            </div>
+                        </div>
+
+                        <div class="flex justify-end pt-2">
+                            <button type="button" onclick="saveAdminSettings()" class="bg-[#3E5E8A] hover:bg-[#314D74] text-white text-xs font-medium px-5 py-2.5 rounded-full shadow-2xs transition-all">
+                                บันทึกการตั้งค่าหน้าร้าน
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="bg-[#F4F8FD] border border-skysoft-200/90 rounded-2xl p-4 space-y-3.5">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                                <h4 class="text-xs font-bold text-navyink-900 flex items-center gap-1.5">
+                                    <i data-lucide="music-4" class="w-3.5 h-3.5 text-[#4A6B94]"></i>
+                                    <span>ตั้งค่าเพลงพื้นหลังหน้าร้าน (Background Music)</span>
+                                </h4>
+                                <p class="text-[11px] text-slate-500 mt-0.5">เลือกเมโลดี้ในเครื่อง วางลิงก์ไฟล์เสียง หรืออัปโหลดไฟล์ MP3/WAV/OGG</p>
+                            </div>
+                            <span id="musicSourceBadge" class="text-[10px] font-medium bg-white text-[#4A6B94] border border-skysoft-200 px-2.5 py-1 rounded-full">
+                                เมโลดี้: Gentle Sky Arpeggio
+                            </span>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-medium text-navyink-800 mb-1">ชื่อเพลงที่แสดง</label>
+                                <input type="text" id="cfgMusicTitle" placeholder="เช่น Soft Sky Breeze • BGM" class="w-full bg-white border border-skysoft-200 rounded-xl px-3 py-2 text-xs outline-none focus:border-[#4A6B94]">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-navyink-800 mb-1">เมโลดี้บรรเลงในตัว</label>
+                                <select id="cfgMusicPreset" class="w-full bg-white border border-skysoft-200 rounded-xl px-3 py-2 text-xs outline-none focus:border-[#4A6B94]">
+                                    <option value="sky">Gentle Sky Arpeggio (ฟ้าใสสบายๆ)</option>
+                                    <option value="rain">Cozy Rainy Chimes (เสียงกระดิ่งวันฝนพรำ)</option>
+                                    <option value="night">Night Walk Synth (เดินเล่นยามค่ำคืน)</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-medium text-navyink-800 mb-1">ลิงก์ไฟล์เสียงโดยตรง (.mp3 / .wav / .ogg)</label>
+                            <div class="flex gap-2">
+                                <input type="url" id="cfgMusicUrl" placeholder="https://example.com/song.mp3" class="flex-1 bg-white border border-skysoft-200 rounded-xl px-3 py-2 text-xs outline-none focus:border-[#4A6B94]">
+                                <button type="button" onclick="clearCustomAudioSource()" class="text-xs bg-white hover:bg-rose-50 text-slate-500 hover:text-rose-500 border border-skysoft-200 px-3 py-2 rounded-xl shrink-0 transition-colors">
+                                    ล้างไฟล์/ลิงก์
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="bg-white border border-skysoft-200 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2">
+                            <div class="min-w-0">
+                                <p class="text-xs font-medium text-navyink-900">อัปโหลดไฟล์เพลงจากเครื่อง</p>
+                                <p id="cfgMusicFileLabel" class="text-[11px] text-slate-400 truncate">ยังไม่ได้เลือกไฟล์เพลง (แนะนำขนาดไม่เกิน ~3.5 MB)</p>
+                            </div>
+                            <button type="button" onclick="document.getElementById('cfgMusicFile').click()" class="inline-flex items-center gap-1.5 text-xs bg-skysoft-100 hover:bg-skysoft-200 text-navyink-900 font-medium px-3 py-1.5 rounded-lg shrink-0 transition-colors">
+                                <i data-lucide="file-audio" class="w-3.5 h-3.5 text-[#4A6B94]"></i>
+                                <span>เลือกไฟล์เพลง</span>
+                            </button>
+                            <input type="file" id="cfgMusicFile" accept="audio/mpeg,audio/mp3,audio/wav,audio/ogg,audio/*" class="hidden" onchange="handleMusicFileUpload(event)">
+                        </div>
+
+                        <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                            <button type="button" onclick="togglePreviewMusic()" id="adminPreviewMusicBtn" class="inline-flex items-center gap-1.5 bg-white hover:bg-skysoft-50 text-navyink-900 border border-skysoft-200 text-xs font-medium px-4 py-2 rounded-full transition-colors">
+                                <i data-lucide="play" id="adminPreviewIcon" class="w-3.5 h-3.5 text-[#4A6B94]"></i>
+                                <span id="adminPreviewText">ทดลองฟังเพลง</span>
+                            </button>
+
+                            <button type="button" onclick="saveMusicSettings()" class="bg-[#3E5E8A] hover:bg-[#314D74] text-white text-xs font-medium px-5 py-2 rounded-full shadow-2xs transition-all">
+                                บันทึกการตั้งค่าเพลง
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TAB 3: ความปลอดภัย & สำรองข้อมูล -->
+                <div id="adminTab-security" class="hidden space-y-4">
+                    <div class="bg-skysoft-50/60 border border-skysoft-200/80 rounded-2xl p-4 space-y-3">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <h4 class="text-xs font-bold text-navyink-900">ตั้งรหัสผ่าน PIN เข้าหลังบ้าน</h4>
+                                <p class="text-[11px] text-slate-500 mt-0.5">รหัสเริ่มต้นคือ 180708</p>
+                            </div>
+                            <span id="pinStatusBadge" class="text-[11px] font-medium px-2.5 py-1 rounded-full bg-slate-200/70 text-slate-600">
+                                ปิดการล็อกอยู่
+                            </span>
+                        </div>
+
+                        <div class="flex flex-wrap gap-2">
+                            <input type="text" id="cfgAdminPass" placeholder="ตั้งรหัส PIN เช่น 180708 (เว้นว่างเพื่อปิดรหัส)" class="flex-1 min-w-[180px] bg-white border border-skysoft-200 rounded-xl px-3 py-2 text-xs outline-none focus:border-[#4A6B94]">
+                            <button type="button" onclick="savePinSetting()" class="bg-[#3E5E8A] hover:bg-[#314D74] text-white text-xs font-medium px-4 py-2 rounded-xl">
+                                บันทึกรหัส PIN
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="bg-white border border-skysoft-200 rounded-2xl p-4 space-y-3">
+                        <div>
+                            <h4 class="text-xs font-bold text-navyink-900">สำรองและกู้คืนข้อมูล (JSON Backup)</h4>
+                            <p class="text-[11px] text-slate-500 mt-0.5">ดาวน์โหลดไฟล์เก็บรีวิวและตั้งค่าทั้งหมดไว้สำรอง หรือนำเข้าไฟล์เดิมกลับมา</p>
+                        </div>
+                        <div class="flex flex-wrap gap-2.5">
+                            <button type="button" onclick="exportBackupJson()" class="inline-flex items-center gap-1.5 bg-skysoft-100 hover:bg-skysoft-200 text-navyink-900 text-xs font-medium px-4 py-2 rounded-full transition-colors">
+                                <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                                <span>ส่งออกข้อมูลสำรอง (.json)</span>
+                            </button>
+                            <button type="button" onclick="document.getElementById('importBackupInput').click()" class="inline-flex items-center gap-1.5 bg-white hover:bg-skysoft-50 text-navyink-800 border border-skysoft-200 text-xs font-medium px-4 py-2 rounded-full transition-colors">
+                                <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+                                <span>นำเข้าข้อมูลจากไฟล์ (.json)</span>
+                            </button>
+                            <input type="file" id="importBackupInput" accept=".json,application/json" class="hidden" onchange="importBackupJson(event)">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Cute Toast Notification -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 translate-y-20 opacity-0 pointer-events-none transition-all duration-300 bg-navyink-900 text-white text-xs font-medium px-4 py-3 rounded-full shadow-lg flex items-center gap-2">
+        <i data-lucide="sparkles" class="w-4 h-4 text-skysoft-300"></i>
+        <span id="toastMsg">บันทึกเรียบร้อย</span>
+    </div>
+
+    <script>
+        // ==========================================
+        // 1. SUPABASE CONFIG & LOCAL STATE KEYS
+        // ==========================================
+        const SUPABASE_URL = 'https://mgiwflxxmmaqfxmgutzp.supabase.co';
+        const SUPABASE_ANON_KEY = 'sb_publishable_lG_-n0mTM5Ya6DMBG1Vkrg_3TOTjiwW';
+        const REVIEWS_TABLE = 'reviews';
+
+        const dbClient = (window.supabase && SUPABASE_ANON_KEY && !SUPABASE_ANON_KEY.includes('วาง_'))
+            ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+            : null;
+
+        const CONFIG_KEY = 'blue_neighborhood_config_v3';
+        const LIKED_IDS_KEY = 'blue_neighborhood_liked_ids_v1';
+        const DEFAULT_ADMIN_PIN = '180708';
+
+        const DEFAULT_CONFIG = {
+            brandName: 'Blue neighborhood',
+            tagline: 'soft skies, volleyball vibes & gentle customer diary',
+            welcome: 'ขอบคุณทุกความไว้วางใจที่แวะมาอุดหนุนนะครับ พื้นที่เล็กๆ แห่งนี้รวบรวมความประทับใจจากทุกคนไว้เสมอ',
+            avatarImg: '',
+            bannerImg: '',
+            adminPassword: DEFAULT_ADMIN_PIN,
+            musicTitle: 'Soft Sky Breeze • BGM',
+            musicPreset: 'sky',
+            musicUrl: '',
+            musicDataUrl: '',
+            musicFileName: ''
+        };
+
+        let siteConfig = { ...DEFAULT_CONFIG };
+        let reviews = [];
+        let likedReviewIds = new Set();
+        let isLoadingReviews = true;
+        let onlyLiked = false;
+        let inlineUploadedImage = '';
+        let activeDetailId = null;
+        let editDraftImage = '';
+        let adminUnlockedInSession = false;
+
+        // ==========================================
+        // 2. LOAD CONFIG, LIKES & SUPABASE REVIEWS
+        // ==========================================
+        function loadLikedIds() {
+            try {
+                const raw = localStorage.getItem(LIKED_IDS_KEY);
+                const arr = raw ? JSON.parse(raw) : [];
+                likedReviewIds = new Set(Array.isArray(arr) ? arr : []);
+            } catch (e) {
+                likedReviewIds = new Set();
+            }
+        }
+
+        function saveLikedIds() {
+            try {
+                localStorage.setItem(LIKED_IDS_KEY, JSON.stringify([...likedReviewIds]));
+            } catch (e) {}
+        }
+
+        function loadState() {
+            loadLikedIds();
+            try {
+                const savedCfg = localStorage.getItem(CONFIG_KEY);
+                if (savedCfg) {
+                    const parsedCfg = JSON.parse(savedCfg);
+                    siteConfig = { ...DEFAULT_CONFIG, ...parsedCfg };
+                    if (!('adminPassword' in parsedCfg)) {
+                        siteConfig.adminPassword = DEFAULT_ADMIN_PIN;
+                    }
+                } else {
+                    siteConfig = { ...DEFAULT_CONFIG };
+                }
+            } catch (e) {
+                siteConfig = { ...DEFAULT_CONFIG };
+            }
+        }
+
+        function saveConfigToStorage() {
+            try {
+                localStorage.setItem(CONFIG_KEY, JSON.stringify(siteConfig));
+            } catch (e) {
+                showToast('ไม่สามารถบันทึกการตั้งค่าได้');
+            }
+        }
+
+        function normalizeReviewRow(row) {
+            return {
+                id: String(row.id),
+                reviewer: row.reviewer || '',
+                rating: Number(row.rating) || 5,
+                message: row.message || '',
+                image: row.image || '',
+                date: row.date || '',
+                pinned: Boolean(row.pinned),
+                hidden: Boolean(row.hidden),
+                liked: likedReviewIds.has(String(row.id))
+            };
+        }
+
+        async function fetchReviewsFromSupabase(silent = false) {
+            if (!dbClient) {
+                isLoadingReviews = false;
+                reviews = [];
+                renderAll();
+                if (!silent) {
+                    showToast('ยังไม่ได้ใส่ Publishable key ของ Supabase ในโค้ด');
+                }
+                return;
+            }
+
+            const { data, error } = await dbClient
+                .from(REVIEWS_TABLE)
+                .select('*');
+
+            isLoadingReviews = false;
+
+            if (error) {
+                console.error('Supabase load error:', error);
+                renderAll();
+                if (!silent) {
+                    showToast('โหลดรีวิวจากฐานข้อมูลไม่สำเร็จ: ' + error.message);
+                }
+                return;
+            }
+
+            const rows = Array.isArray(data) ? data.map(normalizeReviewRow) : [];
+            // เรียงลำดับตาม id ล่าสุดขึ้นก่อน (เพราะ id ใช้รูปแบบ rev-<timestamp>)
+            rows.sort((a, b) => String(b.id).localeCompare(String(a.id)));
+            reviews = rows;
+            renderAll();
+            if (!document.getElementById('adminModal').classList.contains('hidden')) {
+                renderAdminReviewsList();
+            }
+        }
+
+        function subscribeRealtimeReviews() {
+            if (!dbClient) return;
+
+            dbClient
+                .channel('public-reviews-realtime')
+                .on(
+                    'postgres_changes',
+                    { event: '*', schema: 'public', table: REVIEWS_TABLE },
+                    () => {
+                        fetchReviewsFromSupabase(true);
+                    }
+                )
+                .subscribe();
+        }
+
+        // ==========================================
+        // 3. APPLY PROFILE & HERO BANNER CONFIG
+        // ==========================================
+        function applyProfileUI() {
+            document.getElementById('navBrandName').textContent = siteConfig.brandName;
+            document.getElementById('bannerMainTitle').textContent = siteConfig.brandName;
+            document.getElementById('profileTitle').textContent = siteConfig.brandName;
+            document.getElementById('bannerSubTitle').textContent = siteConfig.tagline;
+            document.getElementById('profileTagline').textContent = siteConfig.tagline;
+            document.getElementById('profileWelcome').textContent = siteConfig.welcome;
+
+            const trackTitle = siteConfig.musicTitle || 'Soft Sky Breeze • BGM';
+            const musicBtn = document.getElementById('musicBtn');
+            const musicBadge = document.getElementById('musicTrackBadge');
+            if (musicBtn) musicBtn.title = trackTitle;
+            if (musicBadge) musicBadge.textContent = trackTitle;
+
+            const msgBox = document.getElementById('inlineReviewMessage');
+            if (msgBox) {
+                msgBox.placeholder = `เล่าความรู้สึกหลังจากได้รับสินค้าหรือบริการจากร้าน ${siteConfig.brandName}...`;
+            }
+
+            const customAv = document.getElementById('customAvatarImg');
+            const defaultAv = document.getElementById('defaultSvgAvatar');
+            if (siteConfig.avatarImg) {
+                customAv.src = siteConfig.avatarImg;
+                customAv.classList.remove('hidden');
+                defaultAv.classList.add('hidden');
+            } else {
+                customAv.classList.add('hidden');
+                defaultAv.classList.remove('hidden');
+            }
+
+            const customBn = document.getElementById('customBannerImg');
+            const defaultBn = document.getElementById('defaultSvgBanner');
+            if (customBn && defaultBn) {
+                if (siteConfig.bannerImg) {
+                    customBn.src = siteConfig.bannerImg;
+                    customBn.classList.remove('hidden');
+                    defaultBn.classList.add('hidden');
+                } else {
+                    customBn.classList.add('hidden');
+                    defaultBn.classList.remove('hidden');
+                }
+            }
+        }
+
+        // ==========================================
+        // 4. CUSTOMIZABLE MUSIC PLAYER
+        // ==========================================
+        let audioCtx = null;
+        let htmlAudioPlayer = null;
+        let isPlayingMusic = false;
+        let activePlayMode = null;
+        let musicInterval = null;
+        let synthStep = 0;
+
+        const MUSIC_PRESETS = {
+            sky: {
+                label: 'Gentle Sky Arpeggio',
+                wave: 'sine',
+                tempoMs: 2600,
+                gainPeak: 0.035,
+                chords: [
+                    [349.23, 440.00, 523.25, 659.25],
+                    [329.63, 392.00, 493.88, 587.33],
+                    [293.66, 349.23, 440.00, 523.25],
+                    [261.63, 329.63, 392.00, 493.88]
+                ]
+            },
+            rain: {
+                label: 'Cozy Rainy Chimes',
+                wave: 'triangle',
+                tempoMs: 2200,
+                gainPeak: 0.028,
+                chords: [
+                    [392.00, 493.88, 587.33, 739.99],
+                    [329.63, 392.00, 493.88, 659.25],
+                    [261.63, 329.63, 392.00, 523.25],
+                    [293.66, 440.00, 523.25, 659.25]
+                ]
+            },
+            night: {
+                label: 'Night Walk Synth',
+                wave: 'sine',
+                tempoMs: 2900,
+                gainPeak: 0.032,
+                chords: [
+                    [220.00, 261.63, 329.63, 392.00],
+                    [174.61, 220.00, 261.63, 349.23],
+                    [196.00, 246.94, 293.66, 392.00],
+                    [164.81, 196.00, 246.94, 329.63]
+                ]
+            }
+        };
+
+        function getPresetConfig(presetKey) {
+            return MUSIC_PRESETS[presetKey] || MUSIC_PRESETS.sky;
+        }
+
+        function playSoftChord(freqs, presetKey = siteConfig.musicPreset) {
+            if (!audioCtx) return;
+            const preset = getPresetConfig(presetKey);
+            const now = audioCtx.currentTime;
+            freqs.forEach((f, idx) => {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = preset.wave;
+                osc.frequency.setValueAtTime(f, now + idx * 0.09);
+
+                gain.gain.setValueAtTime(0.0001, now + idx * 0.09);
+                gain.gain.exponentialRampToValueAtTime(preset.gainPeak, now + idx * 0.09 + 0.16);
+                gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.09 + (preset.tempoMs / 1000) * 0.92);
+
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(now + idx * 0.09);
+                osc.stop(now + idx * 0.09 + (preset.tempoMs / 1000) * 0.96);
+            });
+        }
+
+        function startSynthMelody(presetKey = siteConfig.musicPreset) {
+            stopSynthMelody();
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+
+            const preset = getPresetConfig(presetKey);
+            synthStep = 0;
+            playSoftChord(preset.chords[0], presetKey);
+            musicInterval = setInterval(() => {
+                synthStep = (synthStep + 1) % preset.chords.length;
+                playSoftChord(preset.chords[synthStep], presetKey);
+            }, preset.tempoMs);
+            activePlayMode = 'synth';
+        }
+
+        function stopSynthMelody() {
+            if (musicInterval) {
+                clearInterval(musicInterval);
+                musicInterval = null;
+            }
+            if (activePlayMode === 'synth') {
+                activePlayMode = null;
+            }
+        }
+
+        function stopHtmlAudio() {
+            if (htmlAudioPlayer) {
+                htmlAudioPlayer.pause();
+                htmlAudioPlayer.currentTime = 0;
+            }
+            if (activePlayMode === 'html') {
+                activePlayMode = null;
+            }
+        }
+
+        function stopAllMusicPlayback() {
+            stopHtmlAudio();
+            stopSynthMelody();
+            isPlayingMusic = false;
+            updateMusicPlayerUI(false);
+        }
+
+        function updateMusicPlayerUI(playing) {
+            const btnText = document.getElementById('musicBtnText');
+            const iconWrap = document.getElementById('musicIconWrap');
+            const badge = document.getElementById('musicTrackBadge');
+            const title = siteConfig.musicTitle || 'Soft Sky Breeze • BGM';
+
+            if (playing) {
+                btnText.textContent = 'พักเพลง';
+                iconWrap.innerHTML = `
+                    <span class="flex items-end gap-0.5 h-3 px-0.5">
+                        <span class="w-0.5 bg-skysoft-500 rounded-full eq-1"></span>
+                        <span class="w-0.5 bg-navyink-900 rounded-full eq-2"></span>
+                        <span class="w-0.5 bg-skysoft-500 rounded-full eq-3"></span>
+                    </span>
+                `;
+                if (badge) {
+                    badge.textContent = `♪ ${title}`;
+                    badge.classList.remove('hidden');
+                }
+            } else {
+                btnText.textContent = 'กดเปิดเพลง';
+                iconWrap.innerHTML = `<i data-lucide="music" class="w-3.5 h-3.5"></i>`;
+                if (badge) {
+                    badge.textContent = title;
+                    badge.classList.add('hidden');
+                }
+                lucide.createIcons();
+            }
+
+            updateAdminPreviewButtonUI(playing);
+        }
+
+        function updateAdminPreviewButtonUI(playing) {
+            const previewText = document.getElementById('adminPreviewText');
+            const previewIcon = document.getElementById('adminPreviewIcon');
+            if (!previewText || !previewIcon) return;
+
+            if (playing) {
+                previewText.textContent = 'หยุดทดลองฟัง';
+                previewIcon.setAttribute('data-lucide', 'square');
+            } else {
+                previewText.textContent = 'ทดลองฟังเพลง';
+                previewIcon.setAttribute('data-lucide', 'play');
+            }
+            lucide.createIcons();
+        }
+
+        function startConfiguredMusic(sourceOverride = null, onFallbackNotice = null) {
+            const cfg = sourceOverride || siteConfig;
+            const customSrc = (cfg.musicDataUrl || cfg.musicUrl || '').trim();
+            const presetKey = cfg.musicPreset || 'sky';
+            const title = (cfg.musicTitle || 'Soft Sky Breeze • BGM').trim();
+
+            stopHtmlAudio();
+            stopSynthMelody();
+
+            if (customSrc) {
+                if (!htmlAudioPlayer) {
+                    htmlAudioPlayer = new Audio();
+                    htmlAudioPlayer.loop = true;
+                    htmlAudioPlayer.preload = 'auto';
+                }
+                htmlAudioPlayer.src = customSrc;
+                htmlAudioPlayer.load();
+
+                const playPromise = htmlAudioPlayer.play();
+                if (playPromise && typeof playPromise.then === 'function') {
+                    playPromise.then(() => {
+                        activePlayMode = 'html';
+                        isPlayingMusic = true;
+                        updateMusicPlayerUI(true);
+                        showToast(`กำลังเล่น: ${title} ♪`);
+                    }).catch(() => {
+                        startSynthMelody(presetKey);
+                        isPlayingMusic = true;
+                        updateMusicPlayerUI(true);
+                        const notice = onFallbackNotice || 'โหลดไฟล์/ลิงก์เพลงไม่ได้ จึงเล่นเมโลดี้สำรองแทน ♪';
+                        showToast(notice);
+                    });
+                } else {
+                    activePlayMode = 'html';
+                    isPlayingMusic = true;
+                    updateMusicPlayerUI(true);
+                    showToast(`กำลังเล่น: ${title} ♪`);
+                }
+            } else {
+                startSynthMelody(presetKey);
+                isPlayingMusic = true;
+                updateMusicPlayerUI(true);
+                showToast(`กำลังเล่น: ${title} ♪`);
+            }
+        }
+
+        function toggleMusic() {
+            if (!isPlayingMusic) {
+                startConfiguredMusic();
+            } else {
+                stopAllMusicPlayback();
+                showToast('พักเพลงเรียบร้อยแล้ว');
+            }
+        }
+
+        // ==========================================
+        // 5. IMPRESSION SCORE & HEART RATING HELPERS
+        // ==========================================
+        function renderHeartIcons(rating, sizeClass = 'w-4 h-4') {
+            let html = '';
+            for (let i = 1; i <= 5; i++) {
+                if (i <= rating) {
+                    html += `<i data-lucide="heart" class="${sizeClass} fill-[#43689B] text-[#43689B]"></i>`;
+                } else {
+                    html += `<i data-lucide="heart" class="${sizeClass} fill-[#C8D9EC] text-[#C8D9EC]"></i>`;
+                }
+            }
+            return html;
+        }
+
+        function getVisibleReviews() {
+            return reviews.filter(r => !r.hidden);
+        }
+
+        function updateScoreSummary() {
+            const visible = getVisibleReviews();
+            const count = visible.length;
+            const totalPoints = visible.reduce((sum, r) => sum + (Number(r.rating) || 0), 0);
+            const avg = count > 0 ? (totalPoints / count).toFixed(1) : '0.0';
+            const roundedHearts = count > 0 ? Math.round(totalPoints / count) : 0;
+
+            document.getElementById('avgScoreValue').textContent = avg;
+            document.getElementById('avgHeartsRow').innerHTML = renderHeartIcons(roundedHearts, 'w-4 h-4 sm:w-[18px] sm:h-[18px]');
+            document.getElementById('scoreSummaryText').textContent = `รวม ${totalPoints} คะแนน • ${count} รีวิว`;
+        }
+
+        function setInlineHeartRating(rating) {
+            document.getElementById('inlineRatingInput').value = rating;
+            document.getElementById('inlineHeartLabel').textContent = `คะแนนความพึงพอใจ (${rating} / 5 หัวใจ)`;
+
+            const picker = document.getElementById('inlineHeartPicker');
+            let html = '';
+            for (let i = 1; i <= 5; i++) {
+                const active = i <= rating;
+                html += `
+                    <button 
+                        type="button" 
+                        onclick="setInlineHeartRating(${i})" 
+                        aria-label="ให้ ${i} หัวใจ"
+                        class="min-w-[40px] min-h-[40px] sm:min-w-0 sm:min-h-0 p-1 sm:p-0.5 flex items-center justify-center hover:scale-110 active:scale-95 transition-transform"
+                    >
+                        <i data-lucide="heart" class="w-6 h-6 sm:w-6 sm:h-6 ${active ? 'fill-[#43689B] text-[#43689B]' : 'fill-[#C8D9EC] text-[#C8D9EC]'}"></i>
+                    </button>
+                `;
+            }
+            picker.innerHTML = html;
+            lucide.createIcons();
+        }
+
+        // ==========================================
+        // 6. INLINE FORM IMAGE UPLOAD & SUBMIT TO SUPABASE
+        // ==========================================
+        function compressImageFile(file, maxSize, callback) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const img = new Image();
+                img.onload = function() {
+                    const canvas = document.createElement('canvas');
+                    let w = img.width;
+                    let h = img.height;
+                    if (w > maxSize || h > maxSize) {
+                        if (w > h) {
+                            h = Math.round((h * maxSize) / w);
+                            w = maxSize;
+                        } else {
+                            w = Math.round((w * maxSize) / h);
+                            h = maxSize;
+                        }
+                    }
+                    canvas.width = w;
+                    canvas.height = h;
+                    canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+                    callback(canvas.toDataURL('image/jpeg', 0.82));
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function handleInlineImageSelect(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            compressImageFile(file, 850, (dataUrl) => {
+                inlineUploadedImage = dataUrl;
+                document.getElementById('inlineImgPreview').src = dataUrl;
+                const wrap = document.getElementById('inlineImgPreviewWrap');
+                wrap.classList.remove('hidden');
+                wrap.classList.add('flex');
+            });
+        }
+
+        function clearInlineImage() {
+            inlineUploadedImage = '';
+            document.getElementById('inlineImgInput').value = '';
+            const wrap = document.getElementById('inlineImgPreviewWrap');
+            wrap.classList.add('hidden');
+            wrap.classList.remove('flex');
+        }
+
+        function getTodayThai() {
+            return new Date().toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' });
+        }
+
+        async function handleInlineSubmitReview(event) {
+            event.preventDefault();
+            const reviewer = document.getElementById('inlineReviewerName').value.trim();
+            const message = document.getElementById('inlineReviewMessage').value.trim();
+            const rating = parseInt(document.getElementById('inlineRatingInput').value, 10) || 5;
+
+            if (!reviewer || !message) return;
+
+            if (!dbClient) {
+                showToast('กรุณาใส่ Publishable key ของ Supabase ก่อนส่งรีวิว');
+                return;
+            }
+
+            const submitBtn = document.getElementById('submitReviewBtn');
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'กำลังส่ง...';
+
+            const newRecord = {
+                id: 'rev-' + Date.now(),
+                reviewer,
+                rating,
+                message,
+                image: inlineUploadedImage || null,
+                date: getTodayThai(),
+                pinned: false,
+                hidden: false
+            };
+
+            const { error } = await dbClient
+                .from(REVIEWS_TABLE)
+                .insert([newRecord]);
+
+            submitBtn.disabled = false;
+            submitBtn.textContent = 'ส่งรีวิว';
+
+            if (error) {
+                console.error('Supabase insert error:', error);
+                showToast('ส่งรีวิวไม่สำเร็จ: ' + error.message);
+                return;
+            }
+
+            document.getElementById('inlineReviewerName').value = '';
+            document.getElementById('inlineReviewMessage').value = '';
+            setInlineHeartRating(5);
+            clearInlineImage();
+            onlyLiked = false;
+
+            await fetchReviewsFromSupabase(true);
+            showToast('ส่งรีวิวความประทับใจเรียบร้อยแล้ว ♥');
+            scrollToReviews();
+        }
+
+        // ==========================================
+        // 7. RENDER CUSTOMER REVIEWS / BLANK SLOTS
+        // ==========================================
+        function updateFavBadge() {
+            const visible = getVisibleReviews();
+            const likedCount = visible.filter(r => r.liked).length;
+            const badge = document.getElementById('favBadgeCount');
+            const heartBtn = document.getElementById('navHeartBtn');
+            const clearFavBtn = document.getElementById('clearFavFilterBtn');
+
+            if (likedCount > 0) {
+                badge.textContent = likedCount;
+                badge.classList.remove('hidden');
+                badge.classList.add('flex');
+            } else {
+                badge.classList.add('hidden');
+                badge.classList.remove('flex');
+            }
+
+            if (onlyLiked) {
+                heartBtn.classList.add('ring-2', 'ring-skysoft-400', 'bg-skysoft-200');
+                clearFavBtn.classList.remove('hidden');
+            } else {
+                heartBtn.classList.remove('ring-2', 'ring-skysoft-400', 'bg-skysoft-200');
+                clearFavBtn.classList.add('hidden');
+            }
+        }
+
+        function renderReviewsGrid() {
+            const grid = document.getElementById('reviewsGrid');
+            const statusLabel = document.getElementById('reviewListStatus');
+            updateFavBadge();
+
+            if (isLoadingReviews) {
+                statusLabel.textContent = '(กำลังโหลดรีวิวจากฐานข้อมูล...)';
+                grid.innerHTML = [1, 2, 3].map(() => `
+                    <div class="bg-white/80 rounded-[26px] p-4 border border-skysoft-200/80 min-h-[210px] flex items-center justify-center text-xs text-slate-400">
+                        กำลังโหลดข้อมูล...
+                    </div>
+                `).join('');
+                return;
+            }
+
+            const visible = getVisibleReviews();
+
+            if (visible.length === 0) {
+                statusLabel.textContent = '(ยังไม่มีรีวิว • พื้นที่ว่างพร้อมใช้งาน)';
+                const placeholders = [1, 2, 3];
+                grid.innerHTML = placeholders.map(() => `
+                    <div 
+                        onclick="scrollToWriteSection()"
+                        class="cursor-pointer bg-white/95 hover:bg-white rounded-[26px] p-4 border-2 border-dashed border-skysoft-300/90 hover:border-[#4A6B94] transition-all flex flex-col items-center justify-center text-center min-h-[210px] group"
+                    >
+                        <div class="w-11 h-11 rounded-2xl bg-skysoft-50 border border-dashed border-skysoft-300 text-skysoft-400 group-hover:text-[#4A6B94] flex items-center justify-center mb-2.5 transition-colors">
+                            <i data-lucide="camera" class="w-5 h-5"></i>
+                        </div>
+                        <p class="text-xs font-medium text-navyink-800/80">พื้นที่รอรีวิวว่าง</p>
+                        <p class="text-[11px] text-slate-400 mt-1">คลิกเพื่อเขียนรีวิวด้านบน</p>
+                    </div>
+                `).join('');
+                lucide.createIcons();
+                return;
+            }
+
+            const sortedVisible = [...visible].sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0));
+            const filtered = onlyLiked ? sortedVisible.filter(r => r.liked) : sortedVisible;
+
+            statusLabel.textContent = onlyLiked 
+                ? `(รายการที่กดหัวใจ ${filtered.length} รีวิว)` 
+                : `(ทั้งหมด ${visible.length} รีวิว)`;
+
+            if (filtered.length === 0) {
+                grid.innerHTML = `
+                    <div class="col-span-full bg-white/95 border-2 border-dashed border-skysoft-300 rounded-[26px] p-8 text-center">
+                        <p class="text-xs text-slate-500 mb-3">ยังไม่มีรีวิวที่กดหัวใจไว้</p>
+                        <button onclick="resetFilterView()" class="text-xs font-medium bg-skysoft-100 hover:bg-skysoft-200 text-navyink-900 px-4 py-1.5 rounded-full">
+                            แสดงรีวิวทั้งหมด
+                        </button>
+                    </div>
+                `;
+                lucide.createIcons();
+                return;
+            }
+
+            grid.innerHTML = filtered.map(item => {
+                const hasImg = Boolean(item.image);
+                return `
+                    <article 
+                        onclick="openDetailModal('${escapeHtml(item.id)}')"
+                        class="group cursor-pointer bg-white rounded-[26px] p-4 border ${item.pinned ? 'border-[#6D98C8] ring-2 ring-skysoft-100' : 'border-skysoft-200/90'} hover:border-[#4A6B94]/60 shadow-[0_6px_20px_-8px_rgba(30,42,74,0.08)] hover:shadow-md transition-all flex flex-col relative"
+                    >
+                        ${item.pinned ? `
+                            <div class="inline-flex items-center gap-1 self-start bg-skysoft-100 text-[#3E5E8A] text-[10px] font-semibold px-2.5 py-0.5 rounded-full mb-2">
+                                <i data-lucide="pin" class="w-2.5 h-2.5 fill-[#3E5E8A]"></i>
+                                <span>รีวิวแนะนำ</span>
+                            </div>
+                        ` : ''}
+
+                        ${hasImg ? `
+                            <div class="relative w-full h-44 rounded-[20px] bg-skysoft-50 overflow-hidden mb-3.5 border border-skysoft-100">
+                                <img src="${item.image}" alt="${escapeHtml(item.reviewer)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
+                            </div>
+                        ` : ''}
+
+                        <div class="flex items-center justify-between gap-2 mb-2">
+                            <div class="flex items-center gap-0.5">
+                                ${renderHeartIcons(item.rating, 'w-3.5 h-3.5')}
+                            </div>
+                            <button 
+                                type="button"
+                                onclick="toggleCardLike(event, '${escapeHtml(item.id)}')"
+                                title="กดหัวใจถูกใจ"
+                                class="w-7 h-7 rounded-full bg-skysoft-50 hover:bg-skysoft-100 flex items-center justify-center transition-transform active:scale-90"
+                            >
+                                <i data-lucide="heart" class="w-3.5 h-3.5 ${item.liked ? 'fill-rose-400 text-rose-400' : 'text-skysoft-400'}"></i>
+                            </button>
+                        </div>
+
+                        <h4 class="font-cute font-bold text-sm sm:text-base text-navyink-900 group-hover:text-[#4A6B94] transition-colors line-clamp-1 mb-1">
+                            ${escapeHtml(item.reviewer)}
+                        </h4>
+
+                        <p class="text-xs text-slate-600 leading-relaxed line-clamp-3 flex-1">
+                            ${escapeHtml(item.message)}
+                        </p>
+
+                        <div class="mt-3 pt-2.5 border-t border-skysoft-100 flex items-center justify-between text-[11px] text-slate-400">
+                            <span>${escapeHtml(item.date)}</span>
+                            <span class="text-[#4A6B94] font-medium">อ่านเพิ่มเติม</span>
+                        </div>
+                    </article>
+                `;
+            }).join('');
+
+            lucide.createIcons();
+        }
+
+        function renderAll() {
+            applyProfileUI();
+            updateScoreSummary();
+            renderReviewsGrid();
+        }
+
+        // ==========================================
+        // 8. NAVIGATION & DETAIL MODAL
+        // ==========================================
+        function scrollToWriteSection() {
+            const el = document.getElementById('writeSection');
+            el.scrollIntoView({ behavior: 'smooth' });
+            setTimeout(() => {
+                document.getElementById('inlineReviewerName').focus();
+            }, 350);
+        }
+
+        function scrollToReviews() {
+            document.getElementById('reviewsSection').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function toggleFavoritesFilter() {
+            onlyLiked = !onlyLiked;
+            renderReviewsGrid();
+            scrollToReviews();
+            if (onlyLiked) {
+                showToast('แสดงเฉพาะรีวิวที่กดหัวใจไว้ ♥');
+            }
+        }
+
+        function resetFilterView() {
+            onlyLiked = false;
+            renderReviewsGrid();
+        }
+
+        function toggleCardLike(event, id) {
+            event.stopPropagation();
+            const target = reviews.find(r => r.id === id);
+            if (!target) return;
+            target.liked = !target.liked;
+            if (target.liked) likedReviewIds.add(id);
+            else likedReviewIds.delete(id);
+            saveLikedIds();
+            renderReviewsGrid();
+        }
+
+        function openDetailModal(id) {
+            const item = reviews.find(r => r.id === id);
+            if (!item) return;
+            activeDetailId = id;
+
+            const imgArea = document.getElementById('detailImgArea');
+            if (item.image) {
+                imgArea.classList.remove('hidden');
+                imgArea.innerHTML = `<img src="${item.image}" alt="${escapeHtml(item.reviewer)}" class="w-full h-full object-cover">`;
+            } else {
+                imgArea.classList.add('hidden');
+                imgArea.innerHTML = '';
+            }
+
+            document.getElementById('detailDate').textContent = item.date;
+            document.getElementById('detailReviewer').textContent = item.reviewer;
+            document.getElementById('detailHearts').innerHTML = renderHeartIcons(item.rating, 'w-4 h-4');
+            document.getElementById('detailMessage').textContent = item.message;
+
+            const likeBtn = document.getElementById('detailLikeBtn');
+            const likeLabel = document.getElementById('detailLikeLabel');
+            if (item.liked) {
+                likeBtn.classList.add('bg-rose-50', 'text-rose-500');
+                likeBtn.classList.remove('bg-skysoft-50', 'text-skysoft-500');
+                likeLabel.textContent = 'ถูกใจแล้ว ♥';
+            } else {
+                likeBtn.classList.remove('bg-rose-50', 'text-rose-500');
+                likeBtn.classList.add('bg-skysoft-50', 'text-skysoft-500');
+                likeLabel.textContent = 'ถูกใจรีวิวนี้';
+            }
+
+            const modal = document.getElementById('detailModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            lucide.createIcons();
+        }
+
+        function closeDetailModal() {
+            const modal = document.getElementById('detailModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            activeDetailId = null;
+        }
+
+        function toggleLikeFromDetail() {
+            if (!activeDetailId) return;
+            const item = reviews.find(r => r.id === activeDetailId);
+            if (!item) return;
+            item.liked = !item.liked;
+            if (item.liked) likedReviewIds.add(activeDetailId);
+            else likedReviewIds.delete(activeDetailId);
+            saveLikedIds();
+            renderReviewsGrid();
+            openDetailModal(activeDetailId);
+        }
+
+        // ==========================================
+        // 9. ADMIN ("หลังบ้าน") MODAL & SUPABASE CRUD
+        // ==========================================
+        function showAdminDashboardView() {
+            document.getElementById('adminLockView').classList.add('hidden');
+            document.getElementById('adminDashboardView').classList.remove('hidden');
+            populateAdminFields();
+            switchAdminTab('reviews');
+            lucide.createIcons();
+        }
+
+        function openAdminModal() {
+            const modal = document.getElementById('adminModal');
+            const lockView = document.getElementById('adminLockView');
+            const dashView = document.getElementById('adminDashboardView');
+
+            if (siteConfig.adminPassword && !adminUnlockedInSession) {
+                lockView.classList.remove('hidden');
+                dashView.classList.add('hidden');
+                const passInput = document.getElementById('adminPassInput');
+                passInput.value = '';
+                document.getElementById('adminPassError').classList.add('hidden');
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+                lucide.createIcons();
+                setTimeout(() => passInput.focus(), 120);
+            } else {
+                showAdminDashboardView();
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+            }
+        }
+
+        function closeAdminModal() {
+            const modal = document.getElementById('adminModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            cancelEditReview();
+            hideClearAllConfirm();
+        }
+
+        function lockAdminSession() {
+            adminUnlockedInSession = false;
+            cancelEditReview();
+            hideClearAllConfirm();
+            openAdminModal();
+            showToast('ล็อกระบบหลังบ้านแล้ว');
+        }
+
+        function verifyAdminPassword(e) {
+            if (e) e.preventDefault();
+            const passInput = document.getElementById('adminPassInput');
+            const entered = passInput.value.trim();
+            if (entered === siteConfig.adminPassword) {
+                adminUnlockedInSession = true;
+                document.getElementById('adminPassError').classList.add('hidden');
+                showAdminDashboardView();
+                showToast('ปลดล็อกระบบหลังบ้านแล้ว');
+            } else {
+                document.getElementById('adminPassError').classList.remove('hidden');
+                passInput.focus();
+                passInput.select();
+            }
+        }
+
+        function switchAdminTab(tabName) {
+            ['reviews', 'store', 'security'].forEach(t => {
+                const panel = document.getElementById('adminTab-' + t);
+                const btn = document.getElementById('tabBtn-' + t);
+                if (t === tabName) {
+                    panel.classList.remove('hidden');
+                    btn.classList.add('bg-white', 'text-navyink-900', 'shadow-2xs');
+                    btn.classList.remove('text-slate-500');
+                } else {
+                    panel.classList.add('hidden');
+                    btn.classList.remove('bg-white', 'text-navyink-900', 'shadow-2xs');
+                    btn.classList.add('text-slate-500');
+                }
+            });
+            lucide.createIcons();
+        }
+
+        function populateAdminFields() {
+            document.getElementById('cfgBrandName').value = siteConfig.brandName;
+            document.getElementById('cfgTagline').value = siteConfig.tagline;
+            document.getElementById('cfgWelcome').value = siteConfig.welcome;
+            document.getElementById('cfgAdminPass').value = siteConfig.adminPassword;
+            populateMusicAdminFields();
+            updatePinStatusBadge();
+            renderAdminReviewsList();
+        }
+
+        let draftMusicDataUrl = '';
+        let draftMusicFileName = '';
+
+        function populateMusicAdminFields() {
+            document.getElementById('cfgMusicTitle').value = siteConfig.musicTitle || 'Soft Sky Breeze • BGM';
+            document.getElementById('cfgMusicPreset').value = siteConfig.musicPreset || 'sky';
+            document.getElementById('cfgMusicUrl').value = siteConfig.musicUrl || '';
+            draftMusicDataUrl = siteConfig.musicDataUrl || '';
+            draftMusicFileName = siteConfig.musicFileName || '';
+
+            const fileLabel = document.getElementById('cfgMusicFileLabel');
+            if (draftMusicDataUrl) {
+                fileLabel.textContent = `ไฟล์ที่เลือก: ${draftMusicFileName || 'ไฟล์เสียงที่อัปโหลด'}`;
+            } else {
+                fileLabel.textContent = 'ยังไม่ได้เลือกไฟล์เพลง (แนะนำขนาดไม่เกิน ~3.5 MB)';
+            }
+            refreshMusicSourceBadge();
+            updateAdminPreviewButtonUI(isPlayingMusic);
+        }
+
+        function refreshMusicSourceBadge() {
+            const badge = document.getElementById('musicSourceBadge');
+            const urlVal = document.getElementById('cfgMusicUrl')?.value.trim() || '';
+            const presetVal = document.getElementById('cfgMusicPreset')?.value || 'sky';
+            if (!badge) return;
+
+            if (draftMusicDataUrl) {
+                badge.textContent = `ไฟล์อัปโหลด: ${draftMusicFileName || 'Audio File'}`;
+            } else if (urlVal) {
+                badge.textContent = 'แหล่งเสียง: ลิงก์ไฟล์เสียง';
+            } else {
+                badge.textContent = `เมโลดี้: ${getPresetConfig(presetVal).label}`;
+            }
+        }
+
+        function handleMusicFileUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const maxBytes = 3.6 * 1024 * 1024;
+            if (file.size > maxBytes) {
+                showToast('ไฟล์เพลงใหญ่เกิน ~3.6 MB อาจเก็บในเบราว์เซอร์ไม่ได้ แนะนำใช้ลิงก์ไฟล์เสียงหรือไฟล์สั้นลง');
+                event.target.value = '';
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                draftMusicDataUrl = e.target.result;
+                draftMusicFileName = file.name;
+                document.getElementById('cfgMusicUrl').value = '';
+                document.getElementById('cfgMusicFileLabel').textContent = `ไฟล์ที่เลือก: ${file.name}`;
+                if (!document.getElementById('cfgMusicTitle').value.trim()) {
+                    document.getElementById('cfgMusicTitle').value = file.name.replace(/\.[^/.]+$/, '');
+                }
+                refreshMusicSourceBadge();
+                showToast(`เลือกไฟล์ "${file.name}" แล้ว กดบันทึกการตั้งค่าเพลงได้เลย`);
+            };
+            reader.readAsDataURL(file);
+            event.target.value = '';
+        }
+
+        function clearCustomAudioSource() {
+            draftMusicDataUrl = '';
+            draftMusicFileName = '';
+            document.getElementById('cfgMusicUrl').value = '';
+            document.getElementById('cfgMusicFile').value = '';
+            document.getElementById('cfgMusicFileLabel').textContent = 'ยังไม่ได้เลือกไฟล์เพลง (แนะนำขนาดไม่เกิน ~3.5 MB)';
+            refreshMusicSourceBadge();
+            showToast('ล้างไฟล์/ลิงก์เพลงแล้ว จะใช้เมโลดี้ในตัวแทน');
+        }
+
+        function getDraftMusicConfig() {
+            return {
+                ...siteConfig,
+                musicTitle: document.getElementById('cfgMusicTitle').value.trim() || 'Soft Sky Breeze • BGM',
+                musicPreset: document.getElementById('cfgMusicPreset').value || 'sky',
+                musicUrl: document.getElementById('cfgMusicUrl').value.trim(),
+                musicDataUrl: draftMusicDataUrl,
+                musicFileName: draftMusicFileName
+            };
+        }
+
+        function togglePreviewMusic() {
+            if (isPlayingMusic) {
+                stopAllMusicPlayback();
+                showToast('หยุดทดลองฟังเพลงแล้ว');
+            } else {
+                const draftCfg = getDraftMusicConfig();
+                startConfiguredMusic(draftCfg, 'ลิงก์/ไฟล์ทดลองเล่นไม่ได้ จึงเปิดเมโลดี้สำรองให้ฟังแทน ♪');
+            }
+        }
+
+        function saveMusicSettings() {
+            const nextMusic = getDraftMusicConfig();
+            const previousConfig = { ...siteConfig };
+
+            siteConfig.musicTitle = nextMusic.musicTitle;
+            siteConfig.musicPreset = nextMusic.musicPreset;
+            siteConfig.musicUrl = nextMusic.musicUrl;
+            siteConfig.musicDataUrl = nextMusic.musicDataUrl;
+            siteConfig.musicFileName = nextMusic.musicFileName;
+
+            try {
+                localStorage.setItem(CONFIG_KEY, JSON.stringify(siteConfig));
+            } catch (e) {
+                siteConfig = previousConfig;
+                populateMusicAdminFields();
+                showToast('ไฟล์เพลงใหญ่เกินพื้นที่จัดเก็บเบราว์เซอร์ ลองใช้ลิงก์ไฟล์เสียงหรือไฟล์ที่เล็กลง');
+                return;
+            }
+
+            applyProfileUI();
+            refreshMusicSourceBadge();
+            if (isPlayingMusic) {
+                startConfiguredMusic();
+            }
+            showToast('บันทึกการตั้งค่าเพลงพื้นหลังเรียบร้อยแล้ว ♪');
+        }
+
+        function updatePinStatusBadge() {
+            const badge = document.getElementById('pinStatusBadge');
+            if (siteConfig.adminPassword) {
+                badge.textContent = 'เปิดใช้งานล็อก PIN แล้ว';
+                badge.className = 'text-[11px] font-medium px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700';
+            } else {
+                badge.textContent = 'ปิดการล็อกอยู่';
+                badge.className = 'text-[11px] font-medium px-2.5 py-1 rounded-full bg-slate-200/70 text-slate-600';
+            }
+        }
+
+        function handleConfigImageUpload(event, type) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const maxDim = type === 'avatar' ? 400 : 1000;
+            compressImageFile(file, maxDim, (dataUrl) => {
+                if (type === 'avatar') siteConfig.avatarImg = dataUrl;
+                if (type === 'banner') siteConfig.bannerImg = dataUrl;
+                saveConfigToStorage();
+                applyProfileUI();
+                showToast(type === 'avatar' ? 'เปลี่ยนรูปโปรไฟล์เรียบร้อย' : 'เปลี่ยนรูปแบนเนอร์เรียบร้อย');
+            });
+        }
+
+        function resetProfileImage(type) {
+            if (type === 'avatar') siteConfig.avatarImg = '';
+            if (type === 'banner') siteConfig.bannerImg = '';
+            saveConfigToStorage();
+            applyProfileUI();
+            showToast('คืนค่าภาพวาดเริ่มต้นแล้ว');
+        }
+
+        function saveAdminSettings() {
+            siteConfig.brandName = document.getElementById('cfgBrandName').value.trim() || DEFAULT_CONFIG.brandName;
+            siteConfig.tagline = document.getElementById('cfgTagline').value.trim() || DEFAULT_CONFIG.tagline;
+            siteConfig.welcome = document.getElementById('cfgWelcome').value.trim() || DEFAULT_CONFIG.welcome;
+
+            saveConfigToStorage();
+            applyProfileUI();
+            showToast('บันทึกการตั้งค่าหน้าร้านแล้ว');
+        }
+
+        function savePinSetting() {
+            const nextPin = document.getElementById('cfgAdminPass').value.trim();
+            siteConfig.adminPassword = nextPin;
+            adminUnlockedInSession = Boolean(nextPin);
+            saveConfigToStorage();
+            updatePinStatusBadge();
+            showToast(siteConfig.adminPassword ? `ตั้งรหัส PIN หลังบ้านเป็น "${siteConfig.adminPassword}" เรียบร้อย` : 'ปิดการใช้รหัส PIN แล้ว');
+        }
+
+        function renderAdminReviewsList() {
+            const listEl = document.getElementById('adminReviewList');
+            const total = reviews.length;
+            const pinned = reviews.filter(r => r.pinned).length;
+            const hidden = reviews.filter(r => r.hidden).length;
+
+            document.getElementById('adminTabReviewCount').textContent = total;
+            document.getElementById('statTotalReviews').textContent = total;
+            document.getElementById('statPinnedReviews').textContent = pinned;
+            document.getElementById('statHiddenReviews').textContent = hidden;
+
+            if (total === 0) {
+                listEl.innerHTML = `<p class="text-xs text-slate-400 text-center py-6 bg-skysoft-50/50 rounded-2xl border border-dashed border-skysoft-200">ยังไม่มีรีวิวในฐานข้อมูล</p>`;
+                return;
+            }
+
+            listEl.innerHTML = reviews.map(r => `
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 bg-skysoft-50/70 border ${r.hidden ? 'border-slate-200 opacity-65' : 'border-skysoft-200/80'} rounded-2xl px-3.5 py-2.5">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        ${r.image ? `<img src="${r.image}" class="w-10 h-10 rounded-xl object-cover shrink-0 border border-skysoft-200">` : ''}
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-1.5 flex-wrap">
+                                <p class="text-xs font-semibold text-navyink-900 truncate">${escapeHtml(r.reviewer)}</p>
+                                <span class="text-[11px] text-[#43689B]">(${r.rating}♥)</span>
+                                ${r.pinned ? `<span class="text-[10px] bg-skysoft-200/80 text-navyink-900 px-1.5 py-0.2 rounded-full">ปักหมุด</span>` : ''}
+                                ${r.hidden ? `<span class="text-[10px] bg-slate-200 text-slate-600 px-1.5 py-0.2 rounded-full">ซ่อนอยู่</span>` : ''}
+                            </div>
+                            <p class="text-[11px] text-slate-500 truncate mt-0.5">${escapeHtml(r.message)}</p>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-1 shrink-0 self-end sm:self-center">
+                        <button type="button" onclick="togglePinReview('${escapeHtml(r.id)}')" title="${r.pinned ? 'เลิกปักหมุด' : 'ปักหมุดไว้บนสุด'}" class="min-w-[38px] min-h-[38px] sm:min-w-0 sm:min-h-0 p-2 sm:p-1.5 rounded-lg flex items-center justify-center ${r.pinned ? 'bg-skysoft-200 text-navyink-900' : 'bg-white text-slate-500 hover:text-navyink-900'} border border-skysoft-200/80 transition-colors">
+                            <i data-lucide="pin" class="w-3.5 h-3.5"></i>
+                        </button>
+                        <button type="button" onclick="toggleHideReview('${escapeHtml(r.id)}')" title="${r.hidden ? 'แสดงบนหน้าร้าน' : 'ซ่อนจากหน้าร้าน'}" class="min-w-[38px] min-h-[38px] sm:min-w-0 sm:min-h-0 p-2 sm:p-1.5 rounded-lg flex items-center justify-center ${r.hidden ? 'bg-amber-100 text-amber-700' : 'bg-white text-slate-500 hover:text-navyink-900'} border border-skysoft-200/80 transition-colors">
+                            <i data-lucide="${r.hidden ? 'eye-off' : 'eye'}" class="w-3.5 h-3.5"></i>
+                        </button>
+                        <button type="button" onclick="startEditReview('${escapeHtml(r.id)}')" title="แก้ไขรีวิว" class="min-w-[38px] min-h-[38px] sm:min-w-0 sm:min-h-0 p-2 sm:p-1.5 rounded-lg flex items-center justify-center bg-white text-[#4A6B94] hover:bg-skysoft-100 border border-skysoft-200/80 transition-colors">
+                            <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                        </button>
+                        <button type="button" onclick="deleteSingleReviewFromAdmin('${escapeHtml(r.id)}')" title="ลบรีวิว" class="min-w-[38px] min-h-[38px] sm:min-w-0 sm:min-h-0 p-2 sm:p-1.5 rounded-lg flex items-center justify-center bg-white text-rose-500 hover:bg-rose-50 border border-skysoft-200/80 transition-colors">
+                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        async function togglePinReview(id) {
+            const item = reviews.find(r => r.id === id);
+            if (!item || !dbClient) return;
+            const nextPinned = !item.pinned;
+
+            const { error } = await dbClient
+                .from(REVIEWS_TABLE)
+                .update({ pinned: nextPinned })
+                .eq('id', id);
+
+            if (error) {
+                showToast('อัปเดตการปักหมุดไม่สำเร็จ: ' + error.message);
+                return;
+            }
+
+            await fetchReviewsFromSupabase(true);
+            showToast(nextPinned ? 'ปักหมุดรีวิวแนะนำแล้ว' : 'ยกเลิกการปักหมุดแล้ว');
+        }
+
+        async function toggleHideReview(id) {
+            const item = reviews.find(r => r.id === id);
+            if (!item || !dbClient) return;
+            const nextHidden = !item.hidden;
+
+            const { error } = await dbClient
+                .from(REVIEWS_TABLE)
+                .update({ hidden: nextHidden })
+                .eq('id', id);
+
+            if (error) {
+                showToast('เปลี่ยนสถานะการซ่อนไม่สำเร็จ: ' + error.message);
+                return;
+            }
+
+            await fetchReviewsFromSupabase(true);
+            showToast(nextHidden ? 'ซ่อนรีวิวจากหน้าร้านแล้ว' : 'แสดงรีวิวบนหน้าร้านแล้ว');
+        }
+
+        function startEditReview(id) {
+            const item = reviews.find(r => r.id === id);
+            if (!item) return;
+            document.getElementById('editRevId').value = item.id;
+            document.getElementById('editRevName').value = item.reviewer;
+            document.getElementById('editRevRating').value = String(item.rating);
+            document.getElementById('editRevMessage').value = item.message;
+            editDraftImage = item.image || '';
+
+            const rmBtn = document.getElementById('editRevRemoveImgBtn');
+            if (editDraftImage) rmBtn.classList.remove('hidden');
+            else rmBtn.classList.add('hidden');
+
+            document.getElementById('adminEditReviewBox').classList.remove('hidden');
+        }
+
+        function cancelEditReview() {
+            document.getElementById('adminEditReviewBox').classList.add('hidden');
+            document.getElementById('editRevImgInput').value = '';
+            editDraftImage = '';
+        }
+
+        function handleEditReviewImage(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            compressImageFile(file, 850, (dataUrl) => {
+                editDraftImage = dataUrl;
+                document.getElementById('editRevRemoveImgBtn').classList.remove('hidden');
+                showToast('อัปโหลดรูปภาพใหม่สำหรับรีวิวแล้ว');
+            });
+        }
+
+        function removeEditedReviewImage() {
+            editDraftImage = '';
+            document.getElementById('editRevRemoveImgBtn').classList.add('hidden');
+        }
+
+        async function saveEditedReview() {
+            const id = document.getElementById('editRevId').value;
+            if (!id || !dbClient) return;
+
+            const name = document.getElementById('editRevName').value.trim();
+            const msg = document.getElementById('editRevMessage').value.trim();
+            const rating = parseInt(document.getElementById('editRevRating').value, 10) || 5;
+
+            if (!name || !msg) {
+                showToast('กรุณากรอกชื่อและข้อความรีวิวให้ครบ');
+                return;
+            }
+
+            const { error } = await dbClient
+                .from(REVIEWS_TABLE)
+                .update({
+                    reviewer: name,
+                    message: msg,
+                    rating,
+                    image: editDraftImage || null
+                })
+                .eq('id', id);
+
+            if (error) {
+                showToast('บันทึกการแก้ไขไม่สำเร็จ: ' + error.message);
+                return;
+            }
+
+            cancelEditReview();
+            await fetchReviewsFromSupabase(true);
+            showToast('บันทึกการแก้ไขรีวิวเรียบร้อยแล้ว');
+        }
+
+        async function deleteSingleReviewFromAdmin(id) {
+            if (!dbClient) return;
+            const { error } = await dbClient
+                .from(REVIEWS_TABLE)
+                .delete()
+                .eq('id', id);
+
+            if (error) {
+                showToast('ลบรีวิวไม่สำเร็จ: ' + error.message);
+                return;
+            }
+
+            await fetchReviewsFromSupabase(true);
+            showToast('ลบรีวิวเรียบร้อยแล้ว');
+        }
+
+        function confirmClearAllReviews() {
+            if (reviews.length === 0) return;
+            const bar = document.getElementById('clearAllConfirmBar');
+            bar.classList.remove('hidden');
+            bar.classList.add('flex');
+        }
+
+        function hideClearAllConfirm() {
+            const bar = document.getElementById('clearAllConfirmBar');
+            bar.classList.add('hidden');
+            bar.classList.remove('flex');
+        }
+
+        async function executeClearAllReviews() {
+            if (!dbClient) return;
+            const { error } = await dbClient
+                .from(REVIEWS_TABLE)
+                .delete()
+                .neq('id', '');
+
+            if (error) {
+                showToast('ล้างรีวิวไม่สำเร็จ: ' + error.message);
+                return;
+            }
+
+            hideClearAllConfirm();
+            await fetchReviewsFromSupabase(true);
+            showToast('ล้างข้อมูลรีวิวทั้งหมดเรียบร้อยแล้ว');
+        }
+
+        function exportBackupJson() {
+            const payload = {
+                exportedAt: new Date().toISOString(),
+                config: siteConfig,
+                reviews: reviews
+            };
+            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `blue-neighborhood-backup-${new Date().toISOString().slice(0, 10)}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('ดาวน์โหลดไฟล์สำรองข้อมูลเรียบร้อย');
+        }
+
+        function importBackupJson(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = async function(e) {
+                try {
+                    const data = JSON.parse(e.target.result);
+                    if (data.config) {
+                        siteConfig = { ...DEFAULT_CONFIG, ...data.config };
+                        saveConfigToStorage();
+                    }
+                    if (Array.isArray(data.reviews) && dbClient && data.reviews.length > 0) {
+                        const rowsToInsert = data.reviews.map(r => ({
+                            id: String(r.id || ('rev-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6))),
+                            reviewer: r.reviewer || '',
+                            rating: Number(r.rating) || 5,
+                            message: r.message || '',
+                            image: r.image || null,
+                            date: r.date || getTodayThai(),
+                            pinned: Boolean(r.pinned),
+                            hidden: Boolean(r.hidden)
+                        }));
+                        const { error } = await dbClient
+                            .from(REVIEWS_TABLE)
+                            .upsert(rowsToInsert, { onConflict: 'id' });
+                        if (error) {
+                            showToast('นำเข้ารีวิวลงฐานข้อมูลไม่สำเร็จ: ' + error.message);
+                        }
+                    }
+                    populateAdminFields();
+                    await fetchReviewsFromSupabase(true);
+                    showToast('นำเข้าข้อมูลสำรองสำเร็จแล้ว');
+                } catch (err) {
+                    showToast('ไฟล์สำรองข้อมูลไม่ถูกต้อง');
+                }
+                event.target.value = '';
+            };
+            reader.readAsText(file);
+        }
+
+        // ==========================================
+        // 10. UTILITIES & BOOT
+        // ==========================================
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        let toastTimer;
+        function showToast(msg) {
+            const el = document.getElementById('toast');
+            document.getElementById('toastMsg').textContent = msg;
+            el.classList.remove('translate-y-20', 'opacity-0');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                el.classList.add('translate-y-20', 'opacity-0');
+            }, 2600);
+        }
+
+        ['detailModal', 'adminModal'].forEach(id => {
+            document.getElementById(id).addEventListener('click', function(e) {
+                if (e.target === this) {
+                    this.classList.add('hidden');
+                    this.classList.remove('flex');
+                }
+            });
+        });
+
+        window.addEventListener('DOMContentLoaded', async () => {
+            loadState();
+            setInlineHeartRating(5);
+            renderAll();
+            lucide.createIcons();
+            await fetchReviewsFromSupabase(true);
+            subscribeRealtimeReviews();
+        });
+    </script>
+</body>
+</html>
