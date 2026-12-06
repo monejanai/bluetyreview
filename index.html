@@ -705,7 +705,7 @@
                         <div class="bg-white border border-skysoft-200 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2">
                             <div class="min-w-0">
                                 <p class="text-xs font-medium text-navyink-900">อัปโหลดไฟล์เพลงจากเครื่อง</p>
-                                <p id="cfgMusicFileLabel" class="text-[11px] text-slate-400 truncate">ยังไม่ได้เลือกไฟล์เพลง (แนะนำขนาดไม่เกิน ~3.5 MB)</p>
+                                <p id="cfgMusicFileLabel" class="text-[11px] text-slate-400 truncate">ยังไม่ได้เลือกไฟล์เพลง (แนะนำขนาดไม่เกิน ~2 MB)</p>
                             </div>
                             <button type="button" onclick="document.getElementById('cfgMusicFile').click()" class="inline-flex items-center gap-1.5 text-xs bg-skysoft-100 hover:bg-skysoft-200 text-navyink-900 font-medium px-3 py-1.5 rounded-lg shrink-0 transition-colors">
                                 <i data-lucide="file-audio" class="w-3.5 h-3.5 text-[#4A6B94]"></i>
@@ -783,6 +783,8 @@
         const SUPABASE_URL = 'https://mgiwflxxmmaqfxmgutzp.supabase.co';
         const SUPABASE_ANON_KEY = 'sb_publishable_lG_-n0mTM5Ya6DMBG1Vkrg_3TOTjiwW';
         const REVIEWS_TABLE = 'reviews';
+        const SETTINGS_TABLE = 'site_settings';
+        const SETTINGS_ROW_ID = 'main';
 
         const dbClient = (window.supabase && SUPABASE_ANON_KEY && !SUPABASE_ANON_KEY.includes('วาง_'))
             ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
@@ -817,7 +819,7 @@
         let adminUnlockedInSession = false;
 
         // ==========================================
-        // 2. LOAD CONFIG, LIKES & SUPABASE REVIEWS
+        // 2. LOAD CONFIG, LIKES & SUPABASE DATA
         // ==========================================
         function loadLikedIds() {
             try {
@@ -835,8 +837,7 @@
             } catch (e) {}
         }
 
-        function loadState() {
-            loadLikedIds();
+        function loadLocalConfigCache() {
             try {
                 const savedCfg = localStorage.getItem(CONFIG_KEY);
                 if (savedCfg) {
@@ -853,12 +854,73 @@
             }
         }
 
-        function saveConfigToStorage() {
+        function writeLocalConfigCache() {
             try {
                 localStorage.setItem(CONFIG_KEY, JSON.stringify(siteConfig));
-            } catch (e) {
-                showToast('ไม่สามารถบันทึกการตั้งค่าได้');
+            } catch (e) {}
+        }
+
+        async function fetchSiteSettingsFromSupabase(silent = false) {
+            if (!dbClient) return false;
+
+            const { data, error } = await dbClient
+                .from(SETTINGS_TABLE)
+                .select('config')
+                .eq('id', SETTINGS_ROW_ID)
+                .maybeSingle();
+
+            if (error) {
+                console.error('Supabase settings load error:', error);
+                if (!silent) {
+                    showToast('โหลดการตั้งค่าร้านไม่สำเร็จ: ' + error.message);
+                }
+                return false;
             }
+
+            if (data && data.config && typeof data.config === 'object' && Object.keys(data.config).length > 0) {
+                siteConfig = { ...DEFAULT_CONFIG, ...data.config };
+                if (!('adminPassword' in data.config)) {
+                    siteConfig.adminPassword = DEFAULT_ADMIN_PIN;
+                }
+                writeLocalConfigCache();
+                applyProfileUI();
+                if (!document.getElementById('adminModal').classList.contains('hidden') && !document.getElementById('adminDashboardView').classList.contains('hidden')) {
+                    populateAdminFields();
+                }
+                return true;
+            }
+            return false;
+        }
+
+        async function saveConfigToSupabase(previousConfig = null) {
+            writeLocalConfigCache();
+
+            if (!dbClient) {
+                showToast('บันทึกในเครื่องแล้ว (ยังไม่ได้เชื่อม Supabase)');
+                return true;
+            }
+
+            const payload = {
+                id: SETTINGS_ROW_ID,
+                config: siteConfig,
+                updated_at: new Date().toISOString()
+            };
+
+            const { error } = await dbClient
+                .from(SETTINGS_TABLE)
+                .upsert([payload], { onConflict: 'id' });
+
+            if (error) {
+                console.error('Supabase settings save error:', error);
+                if (previousConfig) {
+                    siteConfig = previousConfig;
+                    writeLocalConfigCache();
+                    applyProfileUI();
+                }
+                showToast('บันทึกขึ้นฐานข้อมูลไม่สำเร็จ: ' + error.message);
+                return false;
+            }
+            return true;
         }
 
         function normalizeReviewRow(row) {
@@ -902,7 +964,6 @@
             }
 
             const rows = Array.isArray(data) ? data.map(normalizeReviewRow) : [];
-            // เรียงลำดับตาม id ล่าสุดขึ้นก่อน (เพราะ id ใช้รูปแบบ rev-<timestamp>)
             rows.sort((a, b) => String(b.id).localeCompare(String(a.id)));
             reviews = rows;
             renderAll();
@@ -911,7 +972,7 @@
             }
         }
 
-        function subscribeRealtimeReviews() {
+        function subscribeRealtimeChannels() {
             if (!dbClient) return;
 
             dbClient
@@ -921,6 +982,17 @@
                     { event: '*', schema: 'public', table: REVIEWS_TABLE },
                     () => {
                         fetchReviewsFromSupabase(true);
+                    }
+                )
+                .subscribe();
+
+            dbClient
+                .channel('public-settings-realtime')
+                .on(
+                    'postgres_changes',
+                    { event: '*', schema: 'public', table: SETTINGS_TABLE },
+                    () => {
+                        fetchSiteSettingsFromSupabase(true);
                     }
                 )
                 .subscribe();
@@ -1272,7 +1344,7 @@
                     canvas.width = w;
                     canvas.height = h;
                     canvas.getContext('2d').drawImage(img, 0, 0, w, h);
-                    callback(canvas.toDataURL('image/jpeg', 0.82));
+                    callback(canvas.toDataURL('image/jpeg', 0.8));
                 };
                 img.src = e.target.result;
             };
@@ -1700,7 +1772,7 @@
             if (draftMusicDataUrl) {
                 fileLabel.textContent = `ไฟล์ที่เลือก: ${draftMusicFileName || 'ไฟล์เสียงที่อัปโหลด'}`;
             } else {
-                fileLabel.textContent = 'ยังไม่ได้เลือกไฟล์เพลง (แนะนำขนาดไม่เกิน ~3.5 MB)';
+                fileLabel.textContent = 'ยังไม่ได้เลือกไฟล์เพลง (แนะนำขนาดไม่เกิน ~2 MB)';
             }
             refreshMusicSourceBadge();
             updateAdminPreviewButtonUI(isPlayingMusic);
@@ -1725,9 +1797,9 @@
             const file = event.target.files[0];
             if (!file) return;
 
-            const maxBytes = 3.6 * 1024 * 1024;
+            const maxBytes = 2 * 1024 * 1024;
             if (file.size > maxBytes) {
-                showToast('ไฟล์เพลงใหญ่เกิน ~3.6 MB อาจเก็บในเบราว์เซอร์ไม่ได้ แนะนำใช้ลิงก์ไฟล์เสียงหรือไฟล์สั้นลง');
+                showToast('ไฟล์เพลงใหญ่เกิน ~2 MB แนะนำใช้ลิงก์ไฟล์เสียงหรือไฟล์ขนาดเล็กลงเพื่อให้ซิงก์ทุกเครื่องลื่นขึ้น');
                 event.target.value = '';
                 return;
             }
@@ -1753,7 +1825,7 @@
             draftMusicFileName = '';
             document.getElementById('cfgMusicUrl').value = '';
             document.getElementById('cfgMusicFile').value = '';
-            document.getElementById('cfgMusicFileLabel').textContent = 'ยังไม่ได้เลือกไฟล์เพลง (แนะนำขนาดไม่เกิน ~3.5 MB)';
+            document.getElementById('cfgMusicFileLabel').textContent = 'ยังไม่ได้เลือกไฟล์เพลง (แนะนำขนาดไม่เกิน ~2 MB)';
             refreshMusicSourceBadge();
             showToast('ล้างไฟล์/ลิงก์เพลงแล้ว จะใช้เมโลดี้ในตัวแทน');
         }
@@ -1779,7 +1851,7 @@
             }
         }
 
-        function saveMusicSettings() {
+        async function saveMusicSettings() {
             const nextMusic = getDraftMusicConfig();
             const previousConfig = { ...siteConfig };
 
@@ -1789,21 +1861,19 @@
             siteConfig.musicDataUrl = nextMusic.musicDataUrl;
             siteConfig.musicFileName = nextMusic.musicFileName;
 
-            try {
-                localStorage.setItem(CONFIG_KEY, JSON.stringify(siteConfig));
-            } catch (e) {
-                siteConfig = previousConfig;
+            applyProfileUI();
+            refreshMusicSourceBadge();
+
+            const ok = await saveConfigToSupabase(previousConfig);
+            if (!ok) {
                 populateMusicAdminFields();
-                showToast('ไฟล์เพลงใหญ่เกินพื้นที่จัดเก็บเบราว์เซอร์ ลองใช้ลิงก์ไฟล์เสียงหรือไฟล์ที่เล็กลง');
                 return;
             }
 
-            applyProfileUI();
-            refreshMusicSourceBadge();
             if (isPlayingMusic) {
                 startConfiguredMusic();
             }
-            showToast('บันทึกการตั้งค่าเพลงพื้นหลังเรียบร้อยแล้ว ♪');
+            showToast('บันทึกการตั้งค่าเพลงขึ้นระบบแล้ว ซิงก์ทุกเครื่องเรียบร้อย ♪');
         }
 
         function updatePinStatusBadge() {
@@ -1817,44 +1887,61 @@
             }
         }
 
-        function handleConfigImageUpload(event, type) {
+        async function handleConfigImageUpload(event, type) {
             const file = event.target.files[0];
             if (!file) return;
-            const maxDim = type === 'avatar' ? 400 : 1000;
-            compressImageFile(file, maxDim, (dataUrl) => {
+            const previousConfig = { ...siteConfig };
+            const maxDim = type === 'avatar' ? 320 : 800;
+
+            compressImageFile(file, maxDim, async (dataUrl) => {
                 if (type === 'avatar') siteConfig.avatarImg = dataUrl;
                 if (type === 'banner') siteConfig.bannerImg = dataUrl;
-                saveConfigToStorage();
                 applyProfileUI();
-                showToast(type === 'avatar' ? 'เปลี่ยนรูปโปรไฟล์เรียบร้อย' : 'เปลี่ยนรูปแบนเนอร์เรียบร้อย');
+
+                const ok = await saveConfigToSupabase(previousConfig);
+                if (ok) {
+                    showToast(type === 'avatar' ? 'อัปเดตรูปโปรไฟล์ให้ทุกเครื่องแล้ว' : 'อัปเดตรูปแบนเนอร์ให้ทุกเครื่องแล้ว');
+                }
             });
+            event.target.value = '';
         }
 
-        function resetProfileImage(type) {
+        async function resetProfileImage(type) {
+            const previousConfig = { ...siteConfig };
             if (type === 'avatar') siteConfig.avatarImg = '';
             if (type === 'banner') siteConfig.bannerImg = '';
-            saveConfigToStorage();
             applyProfileUI();
-            showToast('คืนค่าภาพวาดเริ่มต้นแล้ว');
+
+            const ok = await saveConfigToSupabase(previousConfig);
+            if (ok) {
+                showToast('คืนค่าภาพวาดเริ่มต้นให้ทุกเครื่องแล้ว');
+            }
         }
 
-        function saveAdminSettings() {
+        async function saveAdminSettings() {
+            const previousConfig = { ...siteConfig };
             siteConfig.brandName = document.getElementById('cfgBrandName').value.trim() || DEFAULT_CONFIG.brandName;
             siteConfig.tagline = document.getElementById('cfgTagline').value.trim() || DEFAULT_CONFIG.tagline;
             siteConfig.welcome = document.getElementById('cfgWelcome').value.trim() || DEFAULT_CONFIG.welcome;
 
-            saveConfigToStorage();
             applyProfileUI();
-            showToast('บันทึกการตั้งค่าหน้าร้านแล้ว');
+            const ok = await saveConfigToSupabase(previousConfig);
+            if (ok) {
+                showToast('บันทึกการตั้งค่าหน้าร้านแล้ว ทุกเครื่องเห็นเหมือนกัน');
+            }
         }
 
-        function savePinSetting() {
+        async function savePinSetting() {
+            const previousConfig = { ...siteConfig };
             const nextPin = document.getElementById('cfgAdminPass').value.trim();
             siteConfig.adminPassword = nextPin;
             adminUnlockedInSession = Boolean(nextPin);
-            saveConfigToStorage();
             updatePinStatusBadge();
-            showToast(siteConfig.adminPassword ? `ตั้งรหัส PIN หลังบ้านเป็น "${siteConfig.adminPassword}" เรียบร้อย` : 'ปิดการใช้รหัส PIN แล้ว');
+
+            const ok = await saveConfigToSupabase(previousConfig);
+            if (ok) {
+                showToast(siteConfig.adminPassword ? `ตั้งรหัส PIN หลังบ้านเป็น "${siteConfig.adminPassword}" เรียบร้อย` : 'ปิดการใช้รหัส PIN แล้ว');
+            }
         }
 
         function renderAdminReviewsList() {
@@ -2086,7 +2173,7 @@
                     const data = JSON.parse(e.target.result);
                     if (data.config) {
                         siteConfig = { ...DEFAULT_CONFIG, ...data.config };
-                        saveConfigToStorage();
+                        await saveConfigToSupabase();
                     }
                     if (Array.isArray(data.reviews) && dbClient && data.reviews.length > 0) {
                         const rowsToInsert = data.reviews.map(r => ({
@@ -2151,12 +2238,16 @@
         });
 
         window.addEventListener('DOMContentLoaded', async () => {
-            loadState();
+            loadLikedIds();
+            loadLocalConfigCache();
             setInlineHeartRating(5);
             renderAll();
             lucide.createIcons();
-            await fetchReviewsFromSupabase(true);
-            subscribeRealtimeReviews();
+            await Promise.all([
+                fetchSiteSettingsFromSupabase(true),
+                fetchReviewsFromSupabase(true)
+            ]);
+            subscribeRealtimeChannels();
         });
     </script>
 </body>
